@@ -43,6 +43,40 @@ import {
   MAX_CORD,
   ONDREJ_ID as M3_ONDREJ_ID,
 } from "../../core/mission3";
+import {
+  canBreakGrapple,
+  canDouseMillFire,
+  canOperateSluice,
+  canShootBargeKeg,
+  canUseVinegarCompress,
+  getBargeKegSplashTargets,
+} from "../../core/mission4";
+import {
+  canRingMission5Bell,
+  canSaveMission5Plates,
+  canToggleMission5Mirror,
+  findBestMission5SandbagTarget,
+  findMission5BarricadeDoor,
+} from "../../core/mission5";
+import {
+  canArmMission6Petard,
+  canBraceMission6Tunnel,
+  canBreachMission6Bulkhead,
+  canPickUpMission6Petard,
+  canPlantMission6Petard,
+  canRallyMission6Ranks,
+  findMission6PassRecipient,
+  getMission6RopeTargets,
+} from "../../core/mission6";
+import {
+  canDropMission7Chandelier,
+  canInspireMission7Scholars,
+  canOpenMission7Window,
+  canPickUpMission7Codex,
+  canSecureMission7Codex,
+  findMission7BoltableDoor,
+  findMission7PassRecipient,
+} from "../../core/mission7";
 import type { StatModifier } from "../../core/types";
 import {
   text,
@@ -113,11 +147,39 @@ export function TacticalActionRibbon() {
   const scenario = useGameStore((s) => s.scenario);
   const m2 = useGameStore((s) => s.m2);
   const m3 = useGameStore((s) => s.m3);
+  const m4 = useGameStore((s) => s.m4);
+  const m5 = useGameStore((s) => s.m5);
+  const m6 = useGameStore((s) => s.m6);
+  const m7 = useGameStore((s) => s.m7);
   const kneelAtInscription = useGameStore((s) => s.kneelAtInscription);
   const lightMission3Cord = useGameStore((s) => s.lightMission3Cord);
   const cutMission3Tackle = useGameStore((s) => s.cutMission3Tackle);
   const armMission3Climb = useGameStore((s) => s.armMission3Climb);
   const disruptMission3Falconet = useGameStore((s) => s.disruptMission3Falconet);
+  const operateMission4Sluice = useGameStore((s) => s.operateMission4Sluice);
+  const breakMission4Grapple = useGameStore((s) => s.breakMission4Grapple);
+  const shootMission4BargeKeg = useGameStore((s) => s.shootMission4BargeKeg);
+  const useMission4VinegarCompress = useGameStore((s) => s.useMission4VinegarCompress);
+  const douseMission4Fire = useGameStore((s) => s.douseMission4Fire);
+  const toggleMission5Mirror = useGameStore((s) => s.toggleMission5Mirror);
+  const ringMission5Bell = useGameStore((s) => s.ringMission5Bell);
+  const throwMission5Sandbag = useGameStore((s) => s.throwMission5Sandbag);
+  const barricadeMission5Door = useGameStore((s) => s.barricadeMission5Door);
+  const saveMission5Plates = useGameStore((s) => s.saveMission5Plates);
+  const pickUpMission6Petard = useGameStore((s) => s.pickUpMission6Petard);
+  const passMission6Petard = useGameStore((s) => s.passMission6Petard);
+  const plantOrArmMission6Petard = useGameStore((s) => s.plantOrArmMission6Petard);
+  const braceMission6Tunnel = useGameStore((s) => s.braceMission6Tunnel);
+  const rallyMission6Ranks = useGameStore((s) => s.rallyMission6Ranks);
+  const ropeDropMission6 = useGameStore((s) => s.ropeDropMission6);
+  const breachMission6Bulkhead = useGameStore((s) => s.breachMission6Bulkhead);
+  const pickUpMission7Codex = useGameStore((s) => s.pickUpMission7Codex);
+  const passMission7Codex = useGameStore((s) => s.passMission7Codex);
+  const secureMission7Codex = useGameStore((s) => s.secureMission7Codex);
+  const dropMission7Chandelier = useGameStore((s) => s.dropMission7Chandelier);
+  const openMission7Window = useGameStore((s) => s.openMission7Window);
+  const boltMission7Door = useGameStore((s) => s.boltMission7Door);
+  const inspireMission7Scholars = useGameStore((s) => s.inspireMission7Scholars);
   const unpinWindlassPawl = useGameStore((s) => s.unpinWindlassPawl);
   const severPortcullisRope = useGameStore((s) => s.severPortcullisRope);
   const douseWindlassFire = useGameStore((s) => s.douseWindlassFire);
@@ -413,6 +475,224 @@ export function TacticalActionRibbon() {
           summary: !anyUnitHasAp
             ? text("ui.ribbon.end.spent", undefined, locale)
             : text("ui.ribbon.end.open", undefined, locale),
+        };
+      case "m4_sluice":
+        return {
+          id: "m4_sluice",
+          title: text("ui.ribbon.m4.sluice", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m4.sluice.tip", undefined, locale),
+        };
+      case "m4_grapple":
+        return {
+          id: "m4_grapple",
+          title: text("ui.ribbon.m4.breakGrapple", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m4.breakGrapple.tip", undefined, locale),
+        };
+      case "m4_shoot_keg": {
+        const splashCount = m4 ? getBargeKegSplashTargets(m4, units).length : 0;
+        return {
+          id: "m4_shoot_keg",
+          title: text("ui.ribbon.m4.shootKeg", undefined, locale),
+          hotkey: "Střelba",
+          costLabel: `${selectedUnit?.weapon.fireApCost ?? 1} AP`,
+          summary: text("ui.ribbon.m4.shootKeg.tip", { count: splashCount }, locale),
+        };
+      }
+      case "m4_compress":
+        return {
+          id: "m4_compress",
+          title: text("ui.ribbon.m4.compress", { count: m4?.compressChargesRemaining ?? 0 }, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m4.compress.tip", undefined, locale),
+        };
+      case "m4_douse":
+        return {
+          id: "m4_douse",
+          title: text("ui.ribbon.m4.douseFire", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m4.douseFire.tip", undefined, locale),
+        };
+      case "m5_mirror":
+        return {
+          id: "m5_mirror",
+          title: text(
+            m5?.mirrorLit ? "ui.ribbon.m5.mirrorShutter" : "ui.ribbon.m5.mirrorLight",
+            undefined,
+            locale,
+          ),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m5.mirror.tip", undefined, locale),
+        };
+      case "m5_bell":
+        return {
+          id: "m5_bell",
+          title: text("ui.ribbon.m5.bell", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m5.bell.tip", undefined, locale),
+        };
+      case "m5_sandbag":
+        return {
+          id: "m5_sandbag",
+          title: text(
+            "ui.ribbon.m5.sandbag",
+            { count: m5?.sandbagChargesRemaining ?? 0 },
+            locale,
+          ),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m5.sandbag.tip", undefined, locale),
+        };
+      case "m5_barricade":
+        return {
+          id: "m5_barricade",
+          title: text("ui.ribbon.m5.barricade", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m5.barricade.tip", undefined, locale),
+        };
+      case "m5_plates":
+        return {
+          id: "m5_plates",
+          title: text("ui.ribbon.m5.savePlates", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m5.savePlates.tip", undefined, locale),
+        };
+      case "m6_pickup":
+        return {
+          id: "m6_pickup",
+          title: text("ui.ribbon.m6.pickup", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.pickup.tip", undefined, locale),
+        };
+      case "m6_pass":
+        return {
+          id: "m6_pass",
+          title: text("ui.ribbon.m6.pass", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.pass.tip", undefined, locale),
+        };
+      case "m6_plant":
+        return {
+          id: "m6_plant",
+          title: text("ui.ribbon.m6.plant", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.plant.tip", undefined, locale),
+        };
+      case "m6_arm":
+        return {
+          id: "m6_arm",
+          title: text("ui.ribbon.m6.arm", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.arm.tip", undefined, locale),
+        };
+      case "m6_brace":
+        return {
+          id: "m6_brace",
+          title: text("ui.ribbon.m6.brace", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.brace.tip", undefined, locale),
+        };
+      case "m6_rally":
+        return {
+          id: "m6_rally",
+          title: text("ui.ribbon.m6.rally", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.rally.tip", undefined, locale),
+        };
+      case "m6_rope_down":
+        return {
+          id: "m6_rope_down",
+          title: text("ui.ribbon.m6.ropeDown", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.rope.tip", undefined, locale),
+        };
+      case "m6_rope_up":
+        return {
+          id: "m6_rope_up",
+          title: text("ui.ribbon.m6.ropeUp", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.rope.tip", undefined, locale),
+        };
+      case "m6_breach":
+        return {
+          id: "m6_breach",
+          title: text("ui.ribbon.m6.breach", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m6.breach.tip", undefined, locale),
+        };
+      case "m7_pickup":
+        return {
+          id: "m7_pickup",
+          title: text("ui.ribbon.m7.pickup", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.pickup.tip", undefined, locale),
+        };
+      case "m7_pass":
+        return {
+          id: "m7_pass",
+          title: text("ui.ribbon.m7.pass", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.pass.tip", undefined, locale),
+        };
+      case "m7_secure":
+        return {
+          id: "m7_secure",
+          title: text("ui.ribbon.m7.secure", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.secure.tip", undefined, locale),
+        };
+      case "m7_chandelier":
+        return {
+          id: "m7_chandelier",
+          title: text("ui.ribbon.m7.chandelier", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.chandelier.tip", undefined, locale),
+        };
+      case "m7_window":
+        return {
+          id: "m7_window",
+          title: text("ui.ribbon.m7.window", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.window.tip", undefined, locale),
+        };
+      case "m7_bolt":
+        return {
+          id: "m7_bolt",
+          title: text("ui.ribbon.m7.bolt", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.bolt.tip", undefined, locale),
+        };
+      case "m7_inspire":
+        return {
+          id: "m7_inspire",
+          title: text("ui.ribbon.m7.inspire", undefined, locale),
+          hotkey: "Akce",
+          costLabel: "1 AP",
+          summary: text("ui.ribbon.m7.inspire.tip", undefined, locale),
         };
       default:
         return null;
@@ -1487,6 +1767,555 @@ export function TacticalActionRibbon() {
                     >
                       {text(copy.label, undefined, locale)}
                     </button>
+                  );
+                })()}
+
+              {scenario === "mission4" &&
+                m4 &&
+                selectedUnit &&
+                canOperateSluice(m4, selectedUnit) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      operateMission4Sluice();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m4_sluice")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m4.sluice.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-xs font-bold cursor-pointer shadow-[0_2px_8px_rgba(245,158,11,0.4)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m4.sluice", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission4" &&
+                m4 &&
+                selectedUnit &&
+                canBreakGrapple(m4, selectedUnit) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      breakMission4Grapple();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m4_grapple")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m4.breakGrapple.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-amber-300 bg-amber-600 hover:bg-amber-500 text-stone-950 font-cinzel text-xs font-black cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m4.breakGrapple", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission4" &&
+                m4 &&
+                selectedUnit &&
+                canShootBargeKeg(m4, grid, selectedUnit) && (
+                  <button
+                    type="button"
+                    disabled={
+                      !canCommand ||
+                      selectedUnit.ap < (selectedUnit.weapon.fireApCost ?? 1)
+                    }
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      shootMission4BargeKeg();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m4_shoot_keg")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m4.shootKeg.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-red-400 bg-rose-600 hover:bg-rose-500 text-amber-50 font-cinzel text-xs font-black cursor-pointer shadow-[0_0_12px_rgba(244,63,94,0.65)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m4.shootKeg", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission4" &&
+                m4 &&
+                selectedUnit &&
+                canUseVinegarCompress(m4, selectedUnit, units, grid) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      useMission4VinegarCompress();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m4_compress")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m4.compress.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-emerald-400 bg-emerald-700 hover:bg-emerald-600 text-amber-50 font-cinzel text-xs font-bold cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text(
+                      "ui.ribbon.m4.compress",
+                      { count: m4.compressChargesRemaining },
+                      locale,
+                    )}
+                  </button>
+                )}
+
+              {scenario === "mission4" &&
+                m4 &&
+                selectedUnit &&
+                canDouseMillFire(m4, selectedUnit) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      douseMission4Fire();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m4_douse")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m4.douseFire.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-blue-400 bg-blue-600 hover:bg-blue-500 text-white font-cinzel text-xs font-bold cursor-pointer shadow-[0_0_10px_rgba(59,130,246,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m4.douseFire", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission5" &&
+                m5 &&
+                selectedUnit &&
+                canToggleMission5Mirror(
+                  selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 },
+                  m5,
+                ) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      toggleMission5Mirror();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m5_mirror")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m5.mirror.aria", undefined, locale)}
+                    className={`h-10 px-2.5 rounded-lg border font-cinzel text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed ${
+                      m5.mirrorLit
+                        ? "border-amber-200 bg-slate-800 hover:bg-slate-700 text-amber-200 shadow-[0_0_10px_rgba(250,204,21,0.35)]"
+                        : "border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 shadow-[0_0_14px_rgba(245,158,11,0.55)]"
+                    }`}
+                  >
+                    {text(
+                      m5.mirrorLit
+                        ? "ui.ribbon.m5.mirrorShutter"
+                        : "ui.ribbon.m5.mirrorLight",
+                      undefined,
+                      locale,
+                    )}
+                  </button>
+                )}
+
+              {scenario === "mission5" &&
+                m5 &&
+                selectedUnit &&
+                canRingMission5Bell(
+                  selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 },
+                  m5,
+                ) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      ringMission5Bell();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m5_bell")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m5.bell.aria", undefined, locale)}
+                    className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-600 hover:bg-amber-500 text-stone-950 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m5.bell", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission5" &&
+                m5 &&
+                selectedUnit &&
+                findBestMission5SandbagTarget(
+                  selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 },
+                  grid,
+                  units,
+                  m5,
+                ) !== null && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      throwMission5Sandbag();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m5_sandbag")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m5.sandbag.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-sky-300 bg-sky-700 hover:bg-sky-600 text-amber-50 font-cinzel text-xs font-bold cursor-pointer shadow-[0_0_10px_rgba(56,189,248,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text(
+                      "ui.ribbon.m5.sandbag",
+                      { count: m5.sandbagChargesRemaining },
+                      locale,
+                    )}
+                  </button>
+                )}
+
+              {scenario === "mission5" &&
+                m5 &&
+                selectedUnit &&
+                findMission5BarricadeDoor(
+                  selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 },
+                  grid,
+                  m5,
+                ) !== null && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      barricadeMission5Door();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m5_barricade")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m5.barricade.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-xs font-bold cursor-pointer shadow-[0_2px_8px_rgba(245,158,11,0.4)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m5.barricade", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission5" &&
+                m5 &&
+                selectedUnit &&
+                canSaveMission5Plates(
+                  selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 },
+                  m5,
+                ) && (
+                  <button
+                    type="button"
+                    disabled={!canCommand || !hasAp}
+                    onClick={() => {
+                      setHoveredAbilityId(null);
+                      saveMission5Plates();
+                    }}
+                    onMouseEnter={() => setHoveredAbilityId("m5_plates")}
+                    onMouseLeave={() => setHoveredAbilityId(null)}
+                    aria-label={text("ui.ribbon.m5.savePlates.aria", undefined, locale)}
+                    className="h-10 px-3 rounded-lg border border-emerald-400 bg-emerald-700 hover:bg-emerald-600 text-amber-50 font-cinzel text-xs font-bold cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                  >
+                    {text("ui.ribbon.m5.savePlates", undefined, locale)}
+                  </button>
+                )}
+
+              {scenario === "mission6" &&
+                m6 &&
+                selectedUnit &&
+                (() => {
+                  const probeUnit =
+                    selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 };
+                  const canPickUp = canPickUpMission6Petard(probeUnit, m6);
+                  const passRecipient = findMission6PassRecipient(probeUnit, units, m6);
+                  const canPlant = canPlantMission6Petard(probeUnit, m6);
+                  const canArm = canArmMission6Petard(probeUnit, m6);
+                  const canBrace = canBraceMission6Tunnel(probeUnit, m6);
+                  const canRally = canRallyMission6Ranks(probeUnit, m6);
+                  const ropeTargets = getMission6RopeTargets(grid, probeUnit, units);
+                  const canBreach = canBreachMission6Bulkhead(grid, probeUnit, m6);
+                  const downFloor = ropeTargets.find((f) => f < selectedUnit.pos.y);
+                  const upFloor = ropeTargets.find((f) => f > selectedUnit.pos.y);
+
+                  return (
+                    <>
+                      {canPickUp && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            pickUpMission6Petard();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_pickup")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.pickup.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.pickup", undefined, locale)}
+                        </button>
+                      )}
+
+                      {passRecipient && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            passMission6Petard(passRecipient.id);
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_pass")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.pass.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-600 hover:bg-amber-500 text-stone-950 font-cinzel text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.pass", undefined, locale)}
+                        </button>
+                      )}
+
+                      {(canPlant || canArm) && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            plantOrArmMission6Petard();
+                          }}
+                          onMouseEnter={() =>
+                            setHoveredAbilityId(canPlant ? "m6_plant" : "m6_arm")
+                          }
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text(
+                            canPlant ? "ui.ribbon.m6.plant.aria" : "ui.ribbon.m6.arm.aria",
+                            undefined,
+                            locale,
+                          )}
+                          className={`h-10 px-2.5 rounded-lg border font-cinzel text-[11px] font-black cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed ${
+                            canArm
+                              ? "border-rose-300 bg-rose-600 hover:bg-rose-500 text-amber-50 shadow-[0_0_14px_rgba(244,63,94,0.65)]"
+                              : "border-amber-200 bg-amber-500 hover:bg-amber-400 text-stone-950 shadow-[0_0_12px_rgba(245,158,11,0.55)]"
+                          }`}
+                        >
+                          {text(
+                            canPlant ? "ui.ribbon.m6.plant" : "ui.ribbon.m6.arm",
+                            undefined,
+                            locale,
+                          )}
+                        </button>
+                      )}
+
+                      {canBrace && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            braceMission6Tunnel();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_brace")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.brace.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-emerald-400 bg-emerald-700 hover:bg-emerald-600 text-amber-50 font-cinzel text-[11px] font-bold cursor-pointer shadow-[0_0_10px_rgba(16,185,129,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.brace", undefined, locale)}
+                        </button>
+                      )}
+
+                      {canRally && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            rallyMission6Ranks();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_rally")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.rally.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.rally", undefined, locale)}
+                        </button>
+                      )}
+
+                      {downFloor !== undefined && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            ropeDropMission6(downFloor);
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_rope_down")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.rope.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-sky-300 bg-sky-700 hover:bg-sky-600 text-amber-50 font-cinzel text-[11px] font-bold cursor-pointer shadow-[0_0_10px_rgba(56,189,248,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.ropeDown", undefined, locale)}
+                        </button>
+                      )}
+
+                      {upFloor !== undefined && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            ropeDropMission6(upFloor);
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_rope_up")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.rope.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-sky-300 bg-sky-700 hover:bg-sky-600 text-amber-50 font-cinzel text-[11px] font-bold cursor-pointer shadow-[0_0_10px_rgba(56,189,248,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.ropeUp", undefined, locale)}
+                        </button>
+                      )}
+
+                      {canBreach && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            breachMission6Bulkhead();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m6_breach")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m6.breach.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-orange-300 bg-orange-600 hover:bg-orange-500 text-amber-50 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_12px_rgba(249,115,22,0.55)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m6.breach", undefined, locale)}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
+
+              {scenario === "mission7" &&
+                m7 &&
+                selectedUnit &&
+                (() => {
+                  const probeUnit =
+                    selectedUnit.ap > 0 ? selectedUnit : { ...selectedUnit, ap: 1 };
+                  const pickableCodex = canPickUpMission7Codex(probeUnit, m7);
+                  const passRecipient = findMission7PassRecipient(probeUnit, units, m7);
+                  const canSecure = canSecureMission7Codex(probeUnit, m7);
+                  const canChandelier = canDropMission7Chandelier(probeUnit, m7);
+                  const windowSide = canOpenMission7Window(probeUnit, m7);
+                  const boltableDoor = findMission7BoltableDoor(probeUnit, grid, m7);
+                  const canInspire = canInspireMission7Scholars(probeUnit, m7);
+
+                  return (
+                    <>
+                      {pickableCodex && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            pickUpMission7Codex();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_pickup")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.pickup.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.55)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.pickup", undefined, locale)}
+                        </button>
+                      )}
+
+                      {passRecipient && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            passMission7Codex(passRecipient.id);
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_pass")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.pass.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-600 hover:bg-amber-500 text-stone-950 font-cinzel text-[11px] font-bold cursor-pointer whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.pass", undefined, locale)}
+                        </button>
+                      )}
+
+                      {canSecure && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            secureMission7Codex();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_secure")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.secure.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-emerald-300 bg-emerald-600 hover:bg-emerald-500 text-amber-50 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_14px_rgba(16,185,129,0.6)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.secure", undefined, locale)}
+                        </button>
+                      )}
+
+                      {canChandelier && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            dropMission7Chandelier();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_chandelier")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.chandelier.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-rose-300 bg-rose-600 hover:bg-rose-500 text-amber-50 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_14px_rgba(244,63,94,0.65)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.chandelier", undefined, locale)}
+                        </button>
+                      )}
+
+                      {windowSide && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            openMission7Window();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_window")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.window.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-sky-300 bg-sky-700 hover:bg-sky-600 text-amber-50 font-cinzel text-[11px] font-bold cursor-pointer shadow-[0_0_10px_rgba(56,189,248,0.45)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.window", undefined, locale)}
+                        </button>
+                      )}
+
+                      {boltableDoor && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            boltMission7Door();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_bolt")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.bolt.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-300 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-[11px] font-bold cursor-pointer shadow-[0_2px_8px_rgba(245,158,11,0.4)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.bolt", undefined, locale)}
+                        </button>
+                      )}
+
+                      {canInspire && (
+                        <button
+                          type="button"
+                          disabled={!canCommand || !hasAp}
+                          onClick={() => {
+                            setHoveredAbilityId(null);
+                            inspireMission7Scholars();
+                          }}
+                          onMouseEnter={() => setHoveredAbilityId("m7_inspire")}
+                          onMouseLeave={() => setHoveredAbilityId(null)}
+                          aria-label={text("ui.ribbon.m7.inspire.aria", undefined, locale)}
+                          className="h-10 px-2.5 rounded-lg border border-amber-200 bg-amber-500 hover:bg-amber-400 text-stone-950 font-cinzel text-[11px] font-black cursor-pointer shadow-[0_0_12px_rgba(245,158,11,0.5)] whitespace-nowrap shrink-0 disabled:opacity-35 disabled:cursor-not-allowed"
+                        >
+                          {text("ui.ribbon.m7.inspire", undefined, locale)}
+                        </button>
+                      )}
+                    </>
                   );
                 })()}
 

@@ -24,11 +24,13 @@ import {
   resolveActiveCameraState,
 } from "../../core/CameraDirector";
 import { GRID_DEPTH, GRID_WIDTH, type GridSystem } from "../../core/GridSystem";
+import { KLEMENTINUM_LIBRARY_GEOMETRY } from "../../core/mission7";
 import type { CardinalDir, FloorLevel } from "../../core/types";
 import { useGameStore } from "../../store/useGameStore";
 import {
   continuousGridToWorld,
   FLOOR_HEIGHT,
+  getFloorElevation,
   gridToWorld,
   TILE_SIZE,
   worldToGridXZ,
@@ -257,6 +259,27 @@ export function TacticalCamera() {
       orbitCenterRef.current.set(yardX, yardY, yardZ);
       currentLookAtRef.current.set(yardX, yardY, yardZ);
       distanceRef.current = 19.5;
+    } else if (scenario === "mission4") {
+      const [millX, millY, millZ] = continuousGridToWorld(11.5, 0, 12.8);
+      orbitCenterRef.current.set(millX, millY, millZ);
+      currentLookAtRef.current.set(millX, millY, millZ);
+      distanceRef.current = 21.5;
+    } else if (scenario === "mission5") {
+      const [klemX, klemY, klemZ] = continuousGridToWorld(11.8, 1, 15.6);
+      orbitCenterRef.current.set(klemX, klemY, klemZ);
+      currentLookAtRef.current.set(klemX, klemY, klemZ);
+      distanceRef.current = 22.5;
+    } else if (scenario === "mission6") {
+      const [gateX, gateY, gateZ] = continuousGridToWorld(12.2, 1, 14.6);
+      orbitCenterRef.current.set(gateX, gateY, gateZ);
+      currentLookAtRef.current.set(gateX, gateY, gateZ);
+      distanceRef.current = 22.5;
+    } else if (scenario === "mission7") {
+      const cf = KLEMENTINUM_LIBRARY_GEOMETRY.cameraFocus;
+      const [libX, libY, libZ] = continuousGridToWorld(cf.x, cf.y, cf.z);
+      orbitCenterRef.current.set(libX, libY, libZ);
+      currentLookAtRef.current.set(libX, libY, libZ);
+      distanceRef.current = cf.distance;
     } else {
       orbitCenterRef.current.set(-5.6, FLOOR_HEIGHT, 11.6);
       currentLookAtRef.current.set(-5.6, FLOOR_HEIGHT, 11.6);
@@ -289,6 +312,7 @@ export function TacticalCamera() {
       ) {
         return;
       }
+      if (useGameStore.getState().briefingOpen) return;
       const key = e.key.toLowerCase();
       keysPressedRef.current.add(key);
 
@@ -366,9 +390,10 @@ export function TacticalCamera() {
       if (e.altKey || e.shiftKey) {
         const state = useGameStore.getState();
         const deltaFloor = e.deltaY < 0 ? 1 : -1;
+        const maxFloor = state.scenario === "mission3" ? 1 : 2;
         const nextFloor = Math.max(
           0,
-          Math.min(2, state.activeFloor + deltaFloor),
+          Math.min(maxFloor, state.activeFloor + deltaFloor),
         ) as 0 | 1 | 2;
         if (nextFloor !== state.activeFloor) {
           state.setActiveFloor(nextFloor);
@@ -386,7 +411,12 @@ export function TacticalCamera() {
       e.preventDefault();
       if (wasRecentRightCameraPan()) return;
       const st = useGameStore.getState();
-      if (st.actionMode === "shoot" || st.actionMode === "grenade") {
+      if (
+        st.actionMode === "shoot" ||
+        st.actionMode === "grenade" ||
+        st.actionMode === "melee" ||
+        st.actionMode === "lay"
+      ) {
         st.handleRightClickCancel();
       }
     };
@@ -1300,7 +1330,7 @@ export function TacticalCamera() {
         dt,
       );
     } else {
-      const desiredY = activeFloor * FLOOR_HEIGHT * 0.65;
+      const desiredY = getFloorElevation(activeFloor) * 0.65;
       orbitCenterRef.current.y = THREE.MathUtils.damp(
         orbitCenterRef.current.y,
         desiredY,

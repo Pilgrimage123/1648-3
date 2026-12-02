@@ -5,12 +5,25 @@ import path from "node:path";
 import { addLightFlash, getSessionEpoch } from "../src/store/storeUtils";
 import { isFixtureDucked, retainFlashes } from "../src/components/canvas/diegeticLights";
 import { appendVictoryLog, resolveShotImpactMetadata } from "../src/store/combatResolution";
-import { evaluateVisibleTargets } from "../src/core/CombatSystem";
-import { createInitialGrid, getMission1EscapeTile } from "../src/core/GridSystem";
+import { calculateShot, evaluateVisibleTargets } from "../src/core/CombatSystem";
+import { createInitialExploredCoords } from "../src/core/FogOfWar";
+import { createInitialGrid, getMission1EscapeTile, sameCoord } from "../src/core/GridSystem";
 import { createMission2Grid } from "../src/core/mission2";
 import { createMission3Grid } from "../src/core/mission3";
+import {
+  CODEX_LECTERN_COORDS,
+  NORTH_PORTAL_E_ID,
+  NORTH_PORTAL_W,
+  NORTH_PORTAL_W_ID,
+  boltMission7Door,
+  closeMission7SwedishTurn,
+  createMission7Grid,
+  createMission7Units,
+  initialMission7Clock,
+  syncMission7CarrierState,
+} from "../src/core/mission7";
 import { useGameStore } from "../src/store/useGameStore";
-import { text } from "../src/i18n/runtime";
+import { text, unitName } from "../src/i18n/runtime";
 
 test("addLightFlash uses performance.now() epoch and retains/expires flashes cleanly", () => {
   const before = performance.now();
@@ -398,5 +411,173 @@ test("executeShoot collateral powder_keg blastZone and lightFlash fire at bullet
   } finally {
     useGameStore.getState().openBriefing();
     Math.random = origRandom;
+  }
+});
+
+test("Mission 7 CODEX_LECTERN_COORDS align with initial codices and library floor stays clean", () => {
+  const clock = initialMission7Clock();
+  const grid = createMission7Grid();
+  assert.equal(clock.codices.length, CODEX_LECTERN_COORDS.length);
+  for (let i = 0; i < CODEX_LECTERN_COORDS.length; i++) {
+    assert.ok(
+      sameCoord(clock.codices[i]!.homeLectern, CODEX_LECTERN_COORDS[i]!),
+      `Codex ${clock.codices[i]!.id} homeLectern must match CODEX_LECTERN_COORDS[${i}]`,
+    );
+    assert.ok(
+      sameCoord(clock.codices[i]!.pos, CODEX_LECTERN_COORDS[i]!),
+      `Codex ${clock.codices[i]!.id} initial pos must match CODEX_LECTERN_COORDS[${i}]`,
+    );
+  }
+  // Low-wall reading desks & globes on z < 15 must NOT overwrite marble floor with rubble
+  assert.equal(grid.getTile({ x: 10, y: 0, z: 9 })?.surface, "stone_floor");
+  assert.equal(grid.getTile({ x: 11, y: 0, z: 14 })?.surface, "palace_carpet");
+  // FogOfWar must recognize mission7 and not seed Mission 1 palace explored coords
+  assert.equal(createInitialExploredCoords(grid).size, 0);
+});
+
+test("Mission 7 student scholars resolve Czech lexemes and Balbín inspire modifier", () => {
+  assert.notEqual(unitName("player-lib-student-1", "nom"), "player-lib-student-1");
+  assert.notEqual(unitName("player-lib-student-2", "nom"), "player-lib-student-2");
+  const grid = createMission7Grid();
+  const units = createMission7Units();
+  const student = {
+    ...units.find((u) => u.id === "player-lib-student-1")!,
+    pos: { x: 10, y: 0 as const, z: 16 },
+    rallyBuffTurns: 1,
+  };
+  const enemy = {
+    ...units.find((u) => u.faction === "enemy")!,
+    pos: { x: 10, y: 0 as const, z: 12 },
+  };
+  const shot = calculateShot(grid, student, enemy, "clear");
+  assert.ok(
+    shot.hitModifiers.some((m) => m.id === "m7-balbin-inspire"),
+    "Inspired Mission 7 student scholar must receive m7-balbin-inspire modifier",
+  );
+  assert.equal(
+    shot.hitModifiers.some((m) => m.id === "m6-rally-ranks"),
+    false,
+    "Mission 7 student scholar must not receive Mission 6 rally-ranks modifier",
+  );
+});
+
+test("Mission 7 carrier sync attributes droppedEntries to actual carrier and guards double-snatch", () => {
+  const grid = createMission7Grid();
+  const baseClock = initialMission7Clock();
+  const units = createMission7Units();
+
+  // 1) Carrier drop attribution
+  const carriedClock = {
+    ...baseClock,
+    codices: baseClock.codices.map((c, idx) =>
+      idx === 0
+        ? { ...c, status: "carried_enemy" as const, carrierId: "enemy-looter-1" }
+        : c,
+    ),
+  };
+  const downedUnits = units.map((u) =>
+    u.id === "enemy-looter-1" ? { ...u, hp: 0, alive: false } : u,
+  );
+  const synced = syncMission7CarrierState(carriedClock, downedUnits);
+  assert.deepEqual(synced.droppedEntries, [
+    { codexId: "codex-vysehrad", carrierId: "enemy-looter-1" },
+  ]);
+
+  // 2) Single enemy adjacent to two loose codices can only snatch ONE per turn
+  const clusteredClock = {
+    ...baseClock,
+    codices: baseClock.codices.map((c, idx) =>
+      idx === 0
+        ? { ...c, status: "lectern" as const, carrierId: null, pos: { x: 10, y: 0 as const, z: 10 } }
+        : idx === 2
+          ? { ...c, status: "lectern" as const, carrierId: null, pos: { x: 12, y: 0 as const, z: 10 } }
+          : c,
+    ),
+  };
+  const singleEnemyUnits = units.map((u) =>
+    u.id === "enemy-looter-1"
+      ? { ...u, pos: { x: 11, y: 0 as const, z: 10 }, alive: true, hp: 10, inDeathThroes: false }
+      : u.faction === "enemy"
+        ? { ...u, alive: false, hp: 0 }
+        : u,
+  );
+  const res = closeMission7SwedishTurn(grid, clusteredClock, singleEnemyUnits, 1);
+  assert.equal(
+    res.pickedUpByEnemy.length,
+    1,
+    "One Swedish raider adjacent to two loose codices must only snatch one codex",
+  );
+});
+
+test("Mission 7 toggleDoor clears boltedDoors including paired double-leaf door IDs", () => {
+  try {
+    useGameStore.getState().beginScenario("mission7");
+    const st = useGameStore.getState();
+    const actor = st.units.find((u) => u.id === "player-kaspar")!;
+    const bolted = boltMission7Door(
+      st.grid,
+      st.m7!,
+      st.units.map((u) =>
+        u.id === actor.id ? { ...u, pos: { x: 11, y: 0 as const, z: 6 }, ap: 2 } : u,
+      ),
+      actor.id,
+    );
+    assert.equal(bolted.ok, true);
+    assert.ok(bolted.clock.boltedDoors.includes(NORTH_PORTAL_W_ID));
+    assert.ok(bolted.clock.boltedDoors.includes(NORTH_PORTAL_E_ID));
+
+    useGameStore.setState({
+      briefingOpen: false,
+      units: bolted.units,
+      m7: bolted.clock,
+      selectedUnitId: actor.id,
+    });
+    useGameStore.getState().toggleDoor(NORTH_PORTAL_W);
+    const after = useGameStore.getState();
+    assert.equal(after.m7?.boltedDoors.includes(NORTH_PORTAL_W_ID), false);
+    assert.equal(after.m7?.boltedDoors.includes(NORTH_PORTAL_E_ID), false);
+  } finally {
+    useGameStore.getState().openBriefing();
+  }
+});
+
+test("Mission 3 clamps setActiveFloor(2) to floor 1", () => {
+  try {
+    useGameStore.getState().beginScenario("mission3");
+    useGameStore.getState().setActiveFloor(2);
+    assert.equal(useGameStore.getState().activeFloor, 1);
+  } finally {
+    useGameStore.getState().openBriefing();
+  }
+});
+
+test("Mission 4 shootMission4BargeKeg uses performance.now() timestamp for blastZones", () => {
+  try {
+    useGameStore.getState().beginScenario("mission4");
+    const st = useGameStore.getState();
+    const shooter = st.units.find((u) => u.faction === "player" && u.alive)!;
+    useGameStore.setState({
+      briefingOpen: false,
+      blastZones: [],
+      selectedUnitId: shooter.id,
+      units: st.units.map((u) =>
+        u.id === shooter.id
+          ? { ...u, pos: { x: 10, y: 0 as const, z: 10 }, ap: 2, firearmLoaded: true }
+          : u,
+      ),
+      m4: st.m4 ? { ...st.m4, bargeX: 5, bargeKegsRemaining: 2 } : st.m4,
+    });
+    const before = performance.now();
+    useGameStore.getState().shootMission4BargeKeg();
+    const after = performance.now();
+    const bz = useGameStore.getState().blastZones;
+    assert.ok(bz.length >= 1, "Expected barge keg blastZone");
+    const last = bz[bz.length - 1]!;
+    assert.ok(
+      last.createdAt >= before - 5 && last.createdAt <= after + 5,
+      `Expected barge blastZone createdAt (${last.createdAt}) in performance.now() range (${before}..${after})`,
+    );
+  } finally {
+    useGameStore.getState().openBriefing();
   }
 });

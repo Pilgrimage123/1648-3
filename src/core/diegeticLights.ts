@@ -99,6 +99,8 @@ export interface FixtureDef {
   intensity: number;
   /** Open to weather. A soffit torch stays lit in the rain. Defaults from `kind`. */
   exposed?: boolean;
+  /** Architectural anchor surface validated by headless diegetic light tests. */
+  mount?: "pillar" | "wall" | "floor" | "brazier";
 }
 
 export interface FixtureState {
@@ -409,12 +411,220 @@ export const MILL_FIXTURES: readonly FixtureDef[] = [
   },
 ];
 
+export const KLEMENTINUM_FIXTURES: readonly FixtureDef[] = [
+  {
+    id: "torch-klem-gate-w",
+    kind: "torch",
+    coord: { x: 10, y: 0, z: 9 },
+    offset: [-0.36, 1.8, -0.36],
+    color: TORCH_COLOR,
+    radius: 8.5,
+    intensity: 5.4,
+    exposed: true,
+  },
+  {
+    id: "torch-klem-court-s",
+    kind: "torch",
+    coord: { x: 14, y: 0, z: 15 },
+    offset: [0.36, 1.8, 0.36],
+    color: TORCH_COLOR,
+    radius: 9.0,
+    intensity: 5.2,
+    exposed: true,
+  },
+  {
+    id: "candelabrum-klem-print-w",
+    kind: "candelabrum",
+    coord: { x: 10, y: 0, z: 20 },
+    offset: [-0.36, 1.45, 0.36],
+    color: CANDELABRUM_COLOR,
+    radius: 7.5,
+    intensity: 4.5,
+  },
+  {
+    id: "candelabrum-klem-print-e",
+    kind: "candelabrum",
+    coord: { x: 13, y: 0, z: 20 },
+    offset: [0.36, 1.45, 0.36],
+    color: CANDELABRUM_COLOR,
+    radius: 7.5,
+    intensity: 4.5,
+  },
+  {
+    id: "candelabrum-klem-library",
+    kind: "candelabrum",
+    coord: { x: 12, y: 1, z: 18 },
+    offset: [0.36, 1.55, 0.36],
+    color: CANDELABRUM_COLOR,
+    radius: 8.5,
+    intensity: 4.8,
+  },
+  {
+    id: "torch-klem-observatory",
+    kind: "torch",
+    coord: { x: 11, y: 2, z: 16 },
+    offset: [-0.35, 1.65, -0.35],
+    color: CANDELABRUM_COLOR,
+    radius: 9.5,
+    intensity: 5.6,
+    exposed: true,
+  },
+];
+
+export const HORSE_GATE_FIXTURES: readonly FixtureDef[] = [
+  {
+    id: "sconce-hg-gallery-w",
+    kind: "candelabrum",
+    coord: { x: 11, y: 0, z: 13 },
+    offset: [0, 1.52, 0.38],
+    color: CANDELABRUM_COLOR,
+    radius: 8.5,
+    intensity: 4.8,
+  },
+  {
+    id: "sconce-hg-gallery-e",
+    kind: "candelabrum",
+    coord: { x: 14, y: 0, z: 15 },
+    offset: [0, 1.52, -0.38],
+    color: TORCH_COLOR,
+    radius: 8.5,
+    intensity: 5.0,
+  },
+  {
+    id: "sconce-hg-armory",
+    kind: "candelabrum",
+    coord: { x: 6, y: 1, z: 17 },
+    offset: [0.42, 1.55, 0],
+    color: CANDELABRUM_COLOR,
+    radius: 8.0,
+    intensity: 4.6,
+  },
+  {
+    id: "torch-hg-retrenchment-w",
+    kind: "torch",
+    coord: { x: 11, y: 1, z: 12 },
+    offset: [0, 1.72, 0.38],
+    color: TORCH_COLOR,
+    radius: 9.5,
+    intensity: 6.0,
+    exposed: true,
+  },
+  {
+    id: "torch-hg-breach-e",
+    kind: "torch",
+    coord: { x: 15, y: 1, z: 12 },
+    offset: [0, 1.72, 0.38],
+    color: TORCH_COLOR,
+    radius: 10.0,
+    intensity: 6.2,
+    exposed: true,
+  },
+  {
+    id: "torch-hg-watchtower",
+    kind: "torch",
+    coord: { x: 10, y: 2, z: 12 },
+    offset: [-0.05, 1.38, 0.05],
+    color: TORCH_COLOR,
+    radius: 9.5,
+    intensity: 5.8,
+    exposed: true,
+  },
+];
+
+/**
+ * Mission 7 — Klementinum Baroque Library Hall (ADR-0028).
+ * Strictly obeys ADR-0022 light budget (4 candelabra sconces + 3 wall torches = 7 total).
+ * Every fixture is physically anchored to a real Corinthian pillar or masonry wall tile.
+ */
+export const KLEMENTINUM_LIBRARY_FIXTURES: readonly FixtureDef[] = [
+  {
+    id: "sconce-lib-nw",
+    kind: "candelabrum",
+    coord: { x: 7, y: 0, z: 8 },
+    offset: [0.44, 2.35, 0],
+    color: CANDELABRUM_COLOR,
+    radius: 12.0,
+    intensity: 6.2,
+    exposed: false,
+    mount: "pillar",
+  },
+  {
+    id: "sconce-lib-ne",
+    kind: "candelabrum",
+    coord: { x: 16, y: 0, z: 8 },
+    offset: [-0.44, 2.35, 0],
+    color: CANDELABRUM_COLOR,
+    radius: 12.0,
+    intensity: 6.2,
+    exposed: false,
+    mount: "pillar",
+  },
+  {
+    id: "sconce-lib-sw",
+    kind: "candelabrum",
+    coord: { x: 7, y: 0, z: 16 },
+    offset: [0.44, 2.35, 0],
+    color: CANDELABRUM_COLOR,
+    radius: 12.0,
+    intensity: 6.4,
+    exposed: false,
+    mount: "pillar",
+  },
+  {
+    id: "sconce-lib-se",
+    kind: "candelabrum",
+    coord: { x: 16, y: 0, z: 16 },
+    offset: [-0.44, 2.35, 0],
+    color: CANDELABRUM_COLOR,
+    radius: 12.0,
+    intensity: 6.4,
+    exposed: false,
+    mount: "pillar",
+  },
+  {
+    id: "torch-lib-gallery-w",
+    kind: "torch",
+    coord: { x: 3, y: 1, z: 13 },
+    offset: [0.46, 2.05, 0],
+    color: "#fbbf24",
+    radius: 11.5,
+    intensity: 5.6,
+    exposed: false,
+    mount: "wall",
+  },
+  {
+    id: "torch-lib-gallery-e",
+    kind: "torch",
+    coord: { x: 20, y: 1, z: 13 },
+    offset: [-0.46, 2.05, 0],
+    color: "#fbbf24",
+    radius: 11.5,
+    intensity: 5.6,
+    exposed: false,
+    mount: "wall",
+  },
+  {
+    id: "torch-lib-portal-n",
+    kind: "torch",
+    coord: { x: 10, y: 0, z: 5 },
+    offset: [0.22, 2.25, -0.46],
+    color: TORCH_COLOR,
+    radius: 10.5,
+    intensity: 5.8,
+    exposed: true,
+    mount: "wall",
+  },
+];
+
 export function fixturesForScenario(
   scenario: ScenarioId,
 ): readonly FixtureDef[] {
   if (scenario === "mission2") return BRIDGE_TORCHES;
   if (scenario === "mission3") return POWDER_YARD_FIXTURES;
   if (scenario === "mission4") return MILL_FIXTURES;
+  if (scenario === "mission5") return KLEMENTINUM_FIXTURES;
+  if (scenario === "mission6") return HORSE_GATE_FIXTURES;
+  if (scenario === "mission7") return KLEMENTINUM_LIBRARY_FIXTURES;
   return FIXTURES;
 }
 
@@ -465,9 +675,13 @@ function tileWorld(x: number, y: number, z: number): WorldPoint {
 
 export function fixtureWorld(fixture: FixtureDef): WorldPoint {
   const origin = tileWorld(fixture.coord.x, fixture.coord.y, fixture.coord.z);
+  const yBase =
+    fixture.id.includes("-lib-") && fixture.coord.y === 1
+      ? 4.6
+      : origin.y;
   return {
     x: origin.x + fixture.offset[0],
-    y: origin.y + fixture.offset[1],
+    y: yBase + fixture.offset[1],
     z: origin.z + fixture.offset[2],
   };
 }

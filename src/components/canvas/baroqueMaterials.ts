@@ -138,6 +138,63 @@ export function getBaroqueLightingProfile(
     };
   }
 
+  if (scenario === "mission7") {
+    // Mission 7: All Hallows' Eve vespers in the Klementinum Baroque Library Hall — warm golden candelabrum & clerestory twilight illuminating cream stucco, ivory vellum spines & dark walnut
+    const shaftScale = isFog ? 0.38 : isRain ? 0.62 : 1.0;
+    return {
+      exposure: isFog ? 1.0 : 1.1,
+      envIntensity: isFog ? 0.3 : 0.42,
+      keyColor: "#ffe3b8",
+      keyIntensity: isFog ? 1.54 : isRain ? 1.84 : 2.22,
+      rimColor: "#f59e0b",
+      rimIntensity: isFog ? 0.5 : 0.78,
+      rimPosition: [-20, 16, 18],
+      ambientColor: "#9c8d79",
+      ambientIntensity: isFog ? 0.4 : 0.49,
+      hemiSkyColor: "#f7dfb6",
+      hemiGroundColor: "#462f1e",
+      hemiIntensity: 0.68,
+      fogColor: isFog ? "#221d1a" : "#141110",
+      fogNear: 42,
+      fogFar: isFog ? 82 : 130,
+      groundPlaneColor: "#161210",
+      shafts: [
+        {
+          id: "m7-west-clerestory-amber-beam",
+          gridX: 9.5,
+          gridY: 0,
+          gridZ: 13.5,
+          heightOffset: 7.4,
+          topRadius: 1.4,
+          bottomRadius: 4.4,
+          height: 14.5,
+          rotX: 0.06,
+          rotZ: 0.28,
+          color: "#fde68a",
+          baseOpacity: 0.105 * shaftScale,
+          pulseSpeed: 0.95,
+          pulseAmp: 0.013 * shaftScale,
+        },
+        {
+          id: "m7-south-vault-candle-haze",
+          gridX: 11.5,
+          gridY: 0,
+          gridZ: 20.5,
+          heightOffset: 6.6,
+          topRadius: 1.2,
+          bottomRadius: 3.8,
+          height: 12.8,
+          rotX: -0.08,
+          rotZ: -0.12,
+          color: "#fbbf24",
+          baseOpacity: 0.088 * shaftScale,
+          pulseSpeed: 1.25,
+          pulseAmp: 0.014 * shaftScale,
+        },
+      ],
+    };
+  }
+
   if (scenario === "mission3") {
     // Mission 3: Powder Yard nocturnal sortie — cool moonlit courtyard vs. warm copper hearth/matchcord accents
     const shaftScale = isFog ? 0.25 : isRain ? 0.5 : 1.0;
@@ -190,6 +247,177 @@ export function getBaroqueLightingProfile(
           baseOpacity: 0.065 * shaftScale,
           pulseSpeed: 1.6,
           pulseAmp: 0.014 * shaftScale,
+        },
+      ],
+    };
+  }
+
+  if (scenario === "mission4") {
+    // Mission 4: Old Town Mills & Vltava Weir at misty August dawn — warm amber dawn sunlight vs. cool river mist & fire-barge glow
+    const shaftScale = isFog ? 0.52 : isRain ? 0.6 : 1.0;
+    return {
+      exposure: isFog ? 0.99 : 1.04,
+      envIntensity: isFog ? 0.3 : 0.38,
+      keyColor: isFog ? "#f5e6cf" : "#ffebd0",
+      keyIntensity: isFog ? 1.72 : isRain ? 1.92 : 2.26,
+      rimColor: "#f59e0b",
+      rimIntensity: isFog ? 0.46 : 0.6,
+      rimPosition: [-22, 14, 14],
+      ambientColor: "#89a3bb",
+      ambientIntensity: isFog ? 0.38 : 0.42,
+      hemiSkyColor: "#d6e6f4",
+      hemiGroundColor: "#4d3c2e",
+      hemiIntensity: 0.64,
+      fogColor: isFog ? "#576473" : isRain ? "#4c5866" : "#66727e",
+      fogNear: 35,
+      fogFar: isFog ? 82 : 126,
+      groundPlaneColor: "#26282b",
+      shafts: [
+        {
+          id: "m4-weir-dawn-sunbeam",
+          gridX: 9.5,
+          gridY: 0,
+          gridZ: 12.5,
+          heightOffset: 7.5,
+          topRadius: 1.5,
+          bottomRadius: 5.0,
+          height: 15.2,
+          rotX: 0.08,
+          rotZ: 0.34,
+          color: "#ffe4b5",
+          baseOpacity: 0.1 * shaftScale,
+          pulseSpeed: 0.85,
+          pulseAmp: 0.013 * shaftScale,
+        },
+        {
+          id: "m4-millhouse-amber-shaft",
+          gridX: 15.5,
+          gridY: 0,
+          gridZ: 13.5,
+          heightOffset: 7.2,
+          topRadius: 1.3,
+          bottomRadius: 4.4,
+          height: 14.5,
+          rotX: 0.06,
+          rotZ: 0.36,
+          color: "#fde68a",
+          baseOpacity: 0.085 * shaftScale,
+          pulseSpeed: 1.0,
+          pulseAmp: 0.011 * shaftScale,
+        },
+      ],
+    };
+  }
+
+  if (scenario === "mission5") {
+    // Mission 5: St. Wenceslas Night at the Klementinum — crisp autumn silver moonlight vs. warm observatory & cloister lantern gold
+    const shaftScale = isFog ? 0.3 : isRain ? 0.52 : 1.0;
+    return {
+      exposure: isFog ? 0.96 : 1.03,
+      envIntensity: isFog ? 0.24 : 0.32,
+      keyColor: "#c8dcf4",
+      keyIntensity: isFog ? 1.24 : isRain ? 1.52 : 1.88,
+      rimColor: "#fbbf24",
+      rimIntensity: isFog ? 0.44 : 0.68,
+      rimPosition: [18, 16, -24],
+      ambientColor: "#758da6",
+      ambientIntensity: isFog ? 0.34 : 0.42,
+      hemiSkyColor: "#b0cae6",
+      hemiGroundColor: "#382a1e",
+      hemiIntensity: 0.56,
+      fogColor: isFog ? "#182132" : "#0b1120",
+      fogNear: 38,
+      fogFar: isFog ? 78 : 124,
+      groundPlaneColor: "#111621",
+      shafts: [
+        {
+          id: "m5-courtyard-light-shaft",
+          gridX: 11.5,
+          gridY: 0,
+          gridZ: 13,
+          heightOffset: 7.8,
+          topRadius: 1.4,
+          bottomRadius: 4.1,
+          height: 14.5,
+          rotX: 0.06,
+          rotZ: -0.1,
+          color: "#dbeafe",
+          baseOpacity: 0.092 * shaftScale,
+          pulseSpeed: 0.9,
+          pulseAmp: 0.012 * shaftScale,
+        },
+        {
+          id: "m5-observatory-gold-haze",
+          gridX: 12,
+          gridY: 2,
+          gridZ: 16.5,
+          heightOffset: 4.8,
+          topRadius: 1.1,
+          bottomRadius: 3.2,
+          height: 9.5,
+          rotX: -0.14,
+          rotZ: 0.08,
+          color: "#fde68a",
+          baseOpacity: 0.085 * shaftScale,
+          pulseSpeed: 1.35,
+          pulseAmp: 0.014 * shaftScale,
+        },
+      ],
+    };
+  }
+
+  if (scenario === "mission6") {
+    // Mission 6: Storm-night Horse Gate breach — rain-washed slate moonlight vs. warm amber underground mine torches & breach smoke glow
+    const shaftScale = isFog ? 0.35 : isRain ? 0.65 : 1.0;
+    return {
+      exposure: isFog ? 0.96 : 1.04,
+      envIntensity: isFog ? 0.24 : 0.32,
+      keyColor: "#b8cee8",
+      keyIntensity: isFog ? 1.24 : isRain ? 1.62 : 1.88,
+      rimColor: "#f59e0b",
+      rimIntensity: isFog ? 0.48 : 0.72,
+      rimPosition: [22, 14, -18],
+      ambientColor: "#6d839e",
+      ambientIntensity: isFog ? 0.36 : 0.44,
+      hemiSkyColor: "#a4bed9",
+      hemiGroundColor: "#3c291c",
+      hemiIntensity: 0.58,
+      fogColor: isFog ? "#182130" : "#0b111d",
+      fogNear: 38,
+      fogFar: isFog ? 78 : 122,
+      groundPlaneColor: "#11151d",
+      shafts: [
+        {
+          id: "m6-breach-ember-haze",
+          gridX: 15.5,
+          gridY: 1,
+          gridZ: 14.5,
+          heightOffset: 6.0,
+          topRadius: 1.2,
+          bottomRadius: 3.6,
+          height: 11.5,
+          rotX: 0.08,
+          rotZ: -0.14,
+          color: "#fb923c",
+          baseOpacity: 0.095 * shaftScale,
+          pulseSpeed: 1.45,
+          pulseAmp: 0.016 * shaftScale,
+        },
+        {
+          id: "m6-moat-storm-ray",
+          gridX: 12.5,
+          gridY: 0,
+          gridZ: 9.5,
+          heightOffset: 7.2,
+          topRadius: 1.3,
+          bottomRadius: 4.0,
+          height: 13.5,
+          rotX: 0.1,
+          rotZ: 0.12,
+          color: "#cbd5e1",
+          baseOpacity: 0.075 * shaftScale,
+          pulseSpeed: 0.85,
+          pulseAmp: 0.01 * shaftScale,
         },
       ],
     };
@@ -261,18 +489,19 @@ export function getBaroqueWaterProfile(
   const isMission2 = scenario === "mission2";
   const rainMul = weather === "rain" ? 1.35 : 1.0;
 
-  if (isMission2) {
+  if (isMission2 || scenario === "mission4") {
+    const isMill = scenario === "mission4";
     return {
-      baseHex: "#174b63",
-      waveHex: "#1f5c78",
+      baseHex: isMill ? "#144861" : "#174b63",
+      waveHex: isMill ? "#216180" : "#1f5c78",
       specularHex: "#ffe6b8",
-      roughness: weather === "rain" ? 0.2 : 0.14,
-      metalness: 0.38,
-      envMapIntensity: weather === "fog" ? 0.92 : 1.28,
-      bumpScale: 0.024 * rainMul,
-      scrollSpeedX: 0.014 * rainMul,
-      scrollSpeedZ: -0.065 * rainMul,
-      glintStrength: weather === "clear" ? 1.15 : weather === "rain" ? 0.42 : 0.1,
+      roughness: weather === "rain" ? 0.19 : 0.13,
+      metalness: 0.4,
+      envMapIntensity: weather === "fog" ? 1.04 : 1.32,
+      bumpScale: 0.028 * rainMul,
+      scrollSpeedX: (isMill ? 0.052 : 0.014) * rainMul,
+      scrollSpeedZ: (isMill ? -0.058 : -0.065) * rainMul,
+      glintStrength: weather === "clear" ? 1.18 : weather === "rain" ? 0.45 : isMill ? 0.28 : 0.16,
       glintPower: 20,
     };
   }
@@ -300,7 +529,7 @@ export function getBaroqueWaterProfile(
 export function getBaroqueChiaroscuroFrameStyle(
   scenario: ScenarioId,
 ): BaroqueFrameStyle {
-  if (scenario === "mission2") {
+  if (scenario === "mission2" || scenario === "mission4") {
     return {
       vignetteGradient:
         "radial-gradient(ellipse 90% 84% at 50% 48%, rgba(8,10,14,0) 72%, rgba(12,11,9,0.14) 89%, rgba(5,6,9,0.36) 100%)",
@@ -314,6 +543,22 @@ export function getBaroqueChiaroscuroFrameStyle(
         "radial-gradient(ellipse 88% 82% at 50% 48%, rgba(7,9,14,0) 70%, rgba(12,9,7,0.22) 87%, rgba(4,5,8,0.46) 100%)",
       cornerOpacity: 0.58,
       accentHex: "#d99b38",
+    };
+  }
+  if (scenario === "mission5") {
+    return {
+      vignetteGradient:
+        "radial-gradient(ellipse 89% 83% at 50% 48%, rgba(7,11,18,0) 71%, rgba(9,12,20,0.2) 88%, rgba(3,5,10,0.44) 100%)",
+      cornerOpacity: 0.6,
+      accentHex: "#facc15",
+    };
+  }
+  if (scenario === "mission6") {
+    return {
+      vignetteGradient:
+        "radial-gradient(ellipse 89% 83% at 50% 48%, rgba(7,10,16,0) 71%, rgba(14,10,8,0.22) 88%, rgba(4,5,9,0.46) 100%)",
+      cornerOpacity: 0.6,
+      accentHex: "#f59e0b",
     };
   }
   return {
@@ -1735,9 +1980,193 @@ function createMalteseTapestryTexture(anisotropy: number): THREE.CanvasTexture |
   return finalizeTexture(canvas, { isColor: true, anisotropy });
 }
 
+/**
+ * Authentic 17th-century Bohemian / Versailles Baroque patterned oak & walnut wooden parquetry
+ * (`podlaha z dřevěných parket tvořících vzor`) for Mission 7 Klementinum Library Hall.
+ * Calibrated to calm, rich low-contrast wood values so Blue/Gold tactical overlays remain 100% legible.
+ */
+function createLibraryParquetAlbedo(anisotropy: number): THREE.CanvasTexture | null {
+  const pair = makeCanvas(512, 512);
+  if (!pair) return null;
+  const [canvas, ctx] = pair;
+  const rand = mulberry32(164877);
+
+  // Warm polished oak base tone
+  ctx.fillStyle = "#b89b72";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Helper to draw a wooden slat with subtle longitudinal wood grain
+  const drawSlat = (
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    baseHex: string,
+    vertical: boolean,
+  ) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "rgba(56, 36, 20, 0.24)";
+    ctx.lineWidth = 1.4;
+    for (let i = 0; i < 6; i++) {
+      ctx.beginPath();
+      if (vertical) {
+        const gx = x + ((i + 0.5) / 6) * w + (rand() - 0.5) * 3;
+        ctx.moveTo(gx, y);
+        ctx.lineTo(gx + (rand() - 0.5) * 2, y + h);
+      } else {
+        const gy = y + ((i + 0.5) / 6) * h + (rand() - 0.5) * 3;
+        ctx.moveTo(x, gy);
+        ctx.lineTo(x + w, gy + (rand() - 0.5) * 2);
+      }
+      ctx.stroke();
+    }
+    ctx.strokeStyle = "rgba(38, 22, 11, 0.52)";
+    ctx.lineWidth = 2.2;
+    ctx.strokeRect(x, y, w, h);
+  };
+
+  // 1. Diagonal Parquet-de-Versailles woven oak battens inside the mitered frame
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(44, 44, 424, 424);
+  ctx.clip();
+  ctx.translate(256, 256);
+  ctx.rotate(Math.PI / 4);
+
+  const slatW = 54;
+  const woodTones = ["#c4a67d", "#b59469", "#a9865b", "#bc9d73", "#ae8c61"];
+  for (let row = -6; row <= 6; row++) {
+    for (let col = -6; col <= 6; col++) {
+      const idx = Math.abs(row * 5 + col * 3) % woodTones.length;
+      const isCross = (row + col) % 2 === 0;
+      const x = col * slatW;
+      const y = row * slatW;
+      drawSlat(x, y, slatW, slatW, woodTones[idx]!, isCross);
+    }
+  }
+  ctx.restore();
+
+  // 2. Dark walnut geometric diamond & chevron marquetry inlay forming an unmistakable Baroque pattern
+  ctx.save();
+  ctx.strokeStyle = "#5c3d24";
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(256, 56);
+  ctx.lineTo(456, 256);
+  ctx.lineTo(256, 456);
+  ctx.lineTo(56, 256);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Inner honey-gold maple fillet accent framing the walnut diamond
+  ctx.strokeStyle = "#d9c29c";
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(256, 74);
+  ctx.lineTo(438, 256);
+  ctx.lineTo(256, 438);
+  ctx.lineTo(74, 256);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Center 8-pointed Baroque compass-star wooden marquetry rosette
+  ctx.translate(256, 256);
+  for (let i = 0; i < 8; i++) {
+    ctx.save();
+    ctx.rotate((i * Math.PI) / 4);
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(18, -28);
+    ctx.lineTo(0, -76);
+    ctx.lineTo(-18, -28);
+    ctx.closePath();
+    ctx.fillStyle = i % 2 === 0 ? "#69472b" : "#d4ba92";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(42, 24, 12, 0.55)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.beginPath();
+  ctx.arc(0, 0, 14, 0, Math.PI * 2);
+  ctx.fillStyle = "#4d311c";
+  ctx.fill();
+  ctx.strokeStyle = "#d4b483";
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  ctx.restore();
+
+  // 3. Mitered outer Versailles oak border rails (`rám parketové kazety`)
+  drawSlat(0, 0, 512, 44, "#9e7c52", false);
+  drawSlat(0, 468, 512, 44, "#96744b", false);
+  drawSlat(0, 44, 44, 424, "#a68358", true);
+  drawSlat(468, 44, 44, 424, "#916f47", true);
+
+  // Subtle dark walnut hairline inlay separating border frame from inner diamond field
+  ctx.strokeStyle = "#4f331d";
+  ctx.lineWidth = 5;
+  ctx.strokeRect(44, 44, 424, 424);
+
+  // Corner diagonal miter seams
+  ctx.strokeStyle = "rgba(38, 22, 11, 0.6)";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(0, 0);
+  ctx.lineTo(44, 44);
+  ctx.moveTo(512, 0);
+  ctx.lineTo(468, 44);
+  ctx.moveTo(0, 512);
+  ctx.lineTo(44, 468);
+  ctx.moveTo(512, 512);
+  ctx.lineTo(468, 468);
+  ctx.stroke();
+
+  return finalizeTexture(canvas, { isColor: true, anisotropy });
+}
+
+function createLibraryParquetBump(anisotropy: number): THREE.CanvasTexture | null {
+  const pair = makeCanvas(256, 256);
+  if (!pair) return null;
+  const [canvas, ctx] = pair;
+
+  ctx.fillStyle = "rgb(142,142,142)";
+  ctx.fillRect(0, 0, 256, 256);
+
+  // Beveled Versailles panel perimeter and diamond groove seams
+  ctx.strokeStyle = "rgb(78,78,78)";
+  ctx.lineWidth = 3;
+  ctx.strokeRect(2, 2, 252, 252);
+  ctx.strokeRect(22, 22, 212, 212);
+
+  ctx.beginPath();
+  ctx.moveTo(128, 28);
+  ctx.lineTo(228, 128);
+  ctx.lineTo(128, 228);
+  ctx.lineTo(28, 128);
+  ctx.closePath();
+  ctx.stroke();
+
+  // Diagonal slat seams
+  ctx.strokeStyle = "rgb(102,102,102)";
+  ctx.lineWidth = 1.5;
+  for (let d = -256; d <= 512; d += 32) {
+    ctx.beginPath();
+    ctx.moveTo(d, 22);
+    ctx.lineTo(d + 212, 234);
+    ctx.moveTo(d + 212, 22);
+    ctx.lineTo(d, 234);
+    ctx.stroke();
+  }
+
+  return finalizeTexture(canvas, { isColor: false, anisotropy });
+}
+
 export interface BaroqueTextureSet {
   floorMicroReliefBump: THREE.CanvasTexture | null;
   floorParquetAlbedo: THREE.CanvasTexture | null;
+  libraryParquetAlbedo: THREE.CanvasTexture | null;
+  libraryParquetBump: THREE.CanvasTexture | null;
   masonryAshlarBump: THREE.CanvasTexture | null;
   masonryStoneAlbedo: THREE.CanvasTexture | null;
   roofTileBump: THREE.CanvasTexture | null;
@@ -1777,6 +2206,8 @@ export function getBaroqueTextureSet(maxAnisotropy = 4): BaroqueTextureSet {
   cachedTextures = {
     floorMicroReliefBump: createFloorMicroReliefBump(aniso),
     floorParquetAlbedo: createFloorParquetAlbedo(aniso),
+    libraryParquetAlbedo: createLibraryParquetAlbedo(aniso),
+    libraryParquetBump: createLibraryParquetBump(aniso),
     masonryAshlarBump: createMasonryAshlarBump(aniso),
     masonryStoneAlbedo: createMasonryStoneAlbedo(aniso),
     roofTileBump: createRoofTileBump(aniso),

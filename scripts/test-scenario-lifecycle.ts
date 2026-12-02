@@ -116,11 +116,69 @@ assert.strictEqual(useGameStore.getState().m3, null, "Mission 2 reset clears the
 assert.strictEqual(useGameStore.getState().grid.isEnclosedRoofed(14, 0, 14), true, "Bridge tower gateway is roofed again");
 assert.strictEqual(useGameStore.getState().grid.isEnclosedRoofed(5, 0, 14), false, "Bridge deck is open again");
 
+store.beginScenario("mission4");
+const mill = useGameStore.getState();
+assert.strictEqual(mill.scenario, "mission4");
+assert.strictEqual(mill.weather, "fog");
+assert.strictEqual(mill.activeFloor, 0);
+assert.strictEqual(mill.m3, null, "Mission 4 reset clears the yard clock");
+assert.ok(mill.m4, "Mission 4 clock must be initialized");
+assert.strictEqual(mill.grid.getRoofKind(), "mill");
+assert.strictEqual(mill.grid.isEnclosedRoofed(14, 0, 12), true, "Millhouse ground floor is roofed");
+assert.strictEqual(mill.grid.isEnclosedRoofed(15, 2, 15), false, "Water-tower crown is open sky");
+assert.strictEqual(mill.grid.isEnclosedRoofed(10, 1, 22), false, "Priory coordinate is not roofed by mill mask");
+
+store.beginScenario("mission5");
+const klem = useGameStore.getState();
+assert.strictEqual(klem.scenario, "mission5");
+assert.strictEqual(klem.weather, "clear");
+assert.strictEqual(klem.activeFloor, 2);
+assert.strictEqual(klem.fogOfWarEnabled, true);
+assert.strictEqual(klem.m4, null, "Mission 5 reset clears the mill clock");
+assert.ok(klem.m5, "Mission 5 clock must be initialized");
+assert.strictEqual(klem.grid.getRoofKind(), "klementinum");
+assert.strictEqual(klem.grid.isEnclosedRoofed(11, 0, 20), true, "Printing shop ground floor is roofed");
+assert.strictEqual(klem.grid.isEnclosedRoofed(12, 0, 13), false, "Klementinum central courtyard shaft is open sky");
+assert.strictEqual(klem.grid.isEnclosedRoofed(12, 2, 16), false, "Observatory (P2) is open sky");
+assert.strictEqual(klem.grid.isEnclosedRoofed(4, 0, 25), false, "Priory exterior coordinate is not roofed by Klementinum mask");
+
+store.beginScenario("mission6");
+const horseGate = useGameStore.getState();
+assert.strictEqual(horseGate.scenario, "mission6");
+assert.strictEqual(horseGate.weather, "rain");
+assert.strictEqual(horseGate.activeFloor, 1);
+assert.strictEqual(horseGate.fogOfWarEnabled, false);
+assert.strictEqual(horseGate.m5, null, "Mission 6 reset clears the Klementinum clock");
+assert.ok(horseGate.m6, "Mission 6 clock must be initialized");
+assert.strictEqual(horseGate.grid.getRoofKind(), "horse-gate");
+assert.strictEqual(horseGate.grid.isEnclosedRoofed(12, 0, 14), true, "Subterranean mine gallery (P0) is roofed");
+assert.strictEqual(horseGate.grid.isEnclosedRoofed(13, 0, 10), false, "Northern outer moat is open to storm rain");
+assert.strictEqual(horseGate.grid.isEnclosedRoofed(12, 1, 15), false, "Retrenchment P1 is open to storm rain");
+assert.strictEqual(horseGate.grid.isEnclosedRoofed(9, 2, 13), false, "Watchtower P2 is open to storm rain");
+
+store.beginScenario("mission7");
+const library = useGameStore.getState();
+assert.strictEqual(library.scenario, "mission7");
+assert.strictEqual(library.weather, "clear");
+assert.strictEqual(library.activeFloor, 1);
+assert.strictEqual(library.fogOfWarEnabled, false);
+assert.strictEqual(library.m6, null, "Mission 7 reset clears the Horse Gate clock");
+assert.ok(library.m7, "Mission 7 clock must be initialized");
+assert.strictEqual(library.grid.getRoofKind(), "klementinum-library");
+assert.strictEqual(library.grid.isEnclosedRoofed(11, 0, 12), true, "Baroque library nave (P0) is roofed");
+assert.strictEqual(library.grid.isEnclosedRoofed(5, 1, 13), true, "Scholars' gallery (P1) is roofed");
+assert.strictEqual(library.grid.isEnclosedRoofed(11, 2, 12), true, "Fresco ceiling catwalk (P2) is roofed");
+assert.strictEqual(library.grid.isEnclosedRoofed(11, 0, 3), false, "North portal exterior court is unroofed");
+
 store.beginScenario("mission1");
 const afterYard = useGameStore.getState();
 assert.strictEqual(afterYard.scenario, "mission1");
 assert.strictEqual(afterYard.m3, null, "Mission 1 reset clears the yard clock");
-assert.strictEqual(afterYard.grid.isEnclosedRoofed(10, 1, 22), true, "Palace interior survived the yard");
-assert.strictEqual(afterYard.grid.isEnclosedRoofed(5, 0, 10), false, "Garden tile matches Mission 1 after the yard");
+assert.strictEqual(afterYard.m4, null, "Mission 1 reset clears the mill clock");
+assert.strictEqual(afterYard.m5, null, "Mission 1 reset clears the Klementinum clock");
+assert.strictEqual(afterYard.m6, null, "Mission 1 reset clears the Horse Gate clock");
+assert.strictEqual(afterYard.m7, null, "Mission 1 reset clears the Baroque Library clock");
+assert.strictEqual(afterYard.grid.isEnclosedRoofed(10, 1, 22), true, "Palace interior survived all 7 missions");
+assert.strictEqual(afterYard.grid.isEnclosedRoofed(5, 0, 10), false, "Garden tile matches Mission 1 after all 7 missions");
 
 console.log("✓ All scenario lifecycle and transition checks passed cleanly!");

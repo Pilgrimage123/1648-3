@@ -4,6 +4,8 @@
  * yaw as the soldier mesh, so a swapped axis fails here.
  */
 import assert from "node:assert";
+import fs from "node:fs";
+import path from "node:path";
 import * as THREE from "three";
 import {
   CANDELABRA,
@@ -33,6 +35,7 @@ import {
   FOG_RADIUS_SCALE,
   MISSION1_MOON_POSITION,
   MISSION2_SUN_POSITION,
+  MISSION4_SUN_POSITION,
   VLTAVA_SUN_SPECULAR_COLOR,
 } from "../src/components/canvas/diegeticLights.ts";
 import { gridToWorld } from "../src/components/canvas/worldCoords.ts";
@@ -278,5 +281,69 @@ const darkSlots = mission3CordLights(
 assert.equal(darkSlots[0]?.id, "enemy-sentry-1");
 assert.equal(darkSlots[1].id, "m3-portfire");
 assert.ok(portfireSample("rain").intensity < portfireSample("clear").intensity);
+
+// --- Mission 4: Old Town Mills fixtures & dawn sun ---
+assert.ok(MISSION4_SUN_POSITION[0] > 0, "Dawn sun in Mission 4 must be on the East (+X)");
+const millFx = fixturesForScenario("mission4");
+assert.ok(millFx.length >= 2, "Mission 4 provides steady diegetic mill fixtures");
+assert.ok(millFx.some((f) => f.kind === "torch" && f.exposed), "Mission 4 has outdoor weir/quay torchlight");
+assert.ok(millFx.some((f) => f.kind === "candelabrum" && !f.exposed), "Mission 4 has indoor millhouse lantern");
+
+// --- Mission 5: Klementinum nocturnal courtyard & printing shop fixtures ---
+const klemFx = fixturesForScenario("mission5");
+assert.ok(klemFx.length >= 4, "Mission 5 provides steady diegetic Klementinum fixtures");
+assert.ok(klemFx.some((f) => f.kind === "torch" && f.exposed), "Mission 5 has outdoor courtyard/observatory torchlight");
+assert.ok(klemFx.some((f) => f.kind === "candelabrum" && !f.exposed), "Mission 5 has indoor printing-shop/gallery candelabra");
+
+// --- Mission 6: Horse Gate breach & subterranean countermine fixtures + ADR-0022 zero-<pointLight> guard ---
+const horseGateFx = fixturesForScenario("mission6");
+assert.ok(horseGateFx.length >= 4, "Mission 6 provides steady diegetic Horse Gate fixtures");
+assert.ok(horseGateFx.some((f) => f.kind === "torch" && f.exposed), "Mission 6 has outdoor rain-swept rampart/watchtower torches");
+assert.ok(horseGateFx.some((f) => f.kind === "candelabrum" && !f.exposed), "Mission 6 has sheltered subterranean mine sconces");
+
+const horseGateDressingSrc = fs.readFileSync(
+  path.resolve(process.cwd(), "src/components/canvas/HorseGateBreachDressing.tsx"),
+  "utf8",
+);
+const horseGateDressingNoComments = horseGateDressingSrc
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\/\/.*$/gm, "");
+assert.equal(
+  /<pointLight\b/i.test(horseGateDressingNoComments),
+  false,
+  "HorseGateBreachDressing.tsx must contain ZERO <pointLight> JSX tags (ADR-0022)",
+);
+
+// --- Mission 7: Klementinum Baroque Library fixtures + anchor validation + ADR-0022 zero-<pointLight> guard ---
+import { createMission7Grid } from "../src/core/mission7.ts";
+const m7Grid = createMission7Grid();
+const m7Fx = fixturesForScenario("mission7");
+assert.equal(m7Fx.length, 7, "Mission 7 provides 4 pillar candelabra sconces + 3 wall torches");
+const m7Candles = m7Fx.filter((f) => f.kind === "candelabrum");
+const m7Torches = m7Fx.filter((f) => f.kind === "torch");
+assert.equal(m7Candles.length, 4, "Mission 7 uses all 4 indoor pillar sconce slots");
+assert.equal(m7Torches.length, 3, "Mission 7 uses 3 torch slots (2 indoor gallery + 1 outdoor north portal)");
+for (const fx of m7Fx) {
+  const tile = m7Grid.getTile(fx.coord);
+  assert.ok(tile, `${fx.id} tile exists`);
+  if (fx.mount === "pillar") {
+    assert.equal(tile.obstacle, "pillar", `${fx.id} must anchor on a pillar tile`);
+  } else if (fx.mount === "wall") {
+    assert.equal(tile.obstacle, "high_wall", `${fx.id} must anchor on a high_wall tile`);
+  }
+}
+
+const libraryDressingSrc = fs.readFileSync(
+  path.resolve(process.cwd(), "src/components/canvas/KlementinumLibraryDressing.tsx"),
+  "utf8",
+);
+const libraryDressingNoComments = libraryDressingSrc
+  .replace(/\/\*[\s\S]*?\*\//g, "")
+  .replace(/\/\/.*$/gm, "");
+assert.equal(
+  /<pointLight\b/i.test(libraryDressingNoComments),
+  false,
+  "KlementinumLibraryDressing.tsx must contain ZERO <pointLight> JSX tags (ADR-0022)",
+);
 
 console.log("diegetic lights ok");

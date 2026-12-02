@@ -189,41 +189,51 @@ function drawLeg(
   ctx.translate(hipX, hipY);
   ctx.rotate(hipAngle);
 
-  // 1. Upper leg (Pluderhosen breeches OR inner linen fold of nightshirt/cassock)
-  const breechGrad = ctx.createLinearGradient(-18, 0, 18, thighLen);
-  breechGrad.addColorStop(0, isBack ? profile.breechesShadow : profile.breechesColor);
-  breechGrad.addColorStop(0.65, profile.breechesShadow);
-  breechGrad.addColorStop(1, profile.garmentCut === "nightshirt" ? "#94a3b8" : "#16110e");
+  const isFemaleGown =
+    profile.garmentCut === "baroque_gown_burgher" ||
+    profile.garmentCut === "baroque_gown_artisan";
 
-  ctx.beginPath();
-  ctx.moveTo(-15, -3);
-  ctx.quadraticCurveTo(-24, thighLen * 0.52, -14, thighLen);
-  ctx.lineTo(15, thighLen);
-  ctx.quadraticCurveTo(24, thighLen * 0.48, 15, -3);
-  ctx.closePath();
-  ctx.fillStyle = breechGrad;
-  ctx.fill();
-  ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3.2;
-  ctx.stroke();
+  // 1. Upper leg (Pluderhosen breeches OR inner linen fold of nightshirt/cassock/skirt)
+  if (!isFemaleGown) {
+    const breechGrad = ctx.createLinearGradient(-18, 0, 18, thighLen);
+    breechGrad.addColorStop(0, isBack ? profile.breechesShadow : profile.breechesColor);
+    breechGrad.addColorStop(0.65, profile.breechesShadow);
+    breechGrad.addColorStop(1, profile.garmentCut === "nightshirt" ? "#94a3b8" : "#16110e");
 
-  if (profile.garmentCut === "kabatec") {
-    // Vertical cloth fold creases on gathered breeches
-    ctx.strokeStyle = "rgba(10, 8, 8, 0.34)";
-    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.moveTo(-6, 4);
-    ctx.quadraticCurveTo(-9, thighLen * 0.5, -5, thighLen - 4);
-    ctx.moveTo(6, 4);
-    ctx.quadraticCurveTo(9, thighLen * 0.5, 5, thighLen - 4);
+    ctx.moveTo(-15, -3);
+    ctx.quadraticCurveTo(-24, thighLen * 0.52, -14, thighLen);
+    ctx.lineTo(15, thighLen);
+    ctx.quadraticCurveTo(24, thighLen * 0.48, 15, -3);
+    ctx.closePath();
+    ctx.fillStyle = breechGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.2;
     ctx.stroke();
 
-    // Knee garter ribbon tying breeches just below knee
-    ctx.fillStyle = profile.ribbonColor;
-    ctx.fillRect(-14, thighLen - 5, 28, 6.5);
-    ctx.strokeStyle = OUTLINE;
-    ctx.lineWidth = 2;
-    ctx.strokeRect(-14, thighLen - 5, 28, 6.5);
+    if (
+      profile.garmentCut === "kabatec" ||
+      profile.garmentCut === "artisan_civilian" ||
+      profile.garmentCut === "scholar_gown"
+    ) {
+      // Vertical cloth fold creases on gathered breeches
+      ctx.strokeStyle = "rgba(10, 8, 8, 0.34)";
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(-6, 4);
+      ctx.quadraticCurveTo(-9, thighLen * 0.5, -5, thighLen - 4);
+      ctx.moveTo(6, 4);
+      ctx.quadraticCurveTo(9, thighLen * 0.5, 5, thighLen - 4);
+      ctx.stroke();
+
+      // Knee garter ribbon tying breeches just below knee
+      ctx.fillStyle = profile.ribbonColor;
+      ctx.fillRect(-14, thighLen - 5, 28, 6.5);
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(-14, thighLen - 5, 28, 6.5);
+    }
   }
 
   // 2. Knee joint -> lower leg (stockings/bare calves & footwear)
@@ -323,6 +333,33 @@ function drawLeg(
     ctx.beginPath();
     ctx.arc(-21, shinLen + 1, 3.0, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isFemaleGown) {
+    // Slim knitted stockings & dainty 17th-century Bohemian women's buckled shoes (`střevíce`) peeking beneath the gown
+    const stockGrad = ctx.createLinearGradient(-8, 0, 9, shinLen);
+    stockGrad.addColorStop(0, isBack ? "#b8ae9c" : profile.stockingsColor);
+    stockGrad.addColorStop(1, isBack ? "#8c8272" : profile.stockingsColor);
+    drawRoundedLimb(ctx, 0, 12, 0, shinLen - 4, 13.5, 10.5, stockGrad, OUTLINE, 2.4);
+
+    // Graceful low-heeled Baroque woman's shoe (`střevíc`)
+    ctx.beginPath();
+    ctx.moveTo(-8, shinLen - 6);
+    ctx.quadraticCurveTo(4, shinLen - 10, 20, shinLen);
+    ctx.lineTo(19, shinLen + 8);
+    ctx.lineTo(3, shinLen + 7);
+    ctx.lineTo(-2, shinLen + 9.5);
+    ctx.lineTo(-10, shinLen + 9.5);
+    ctx.closePath();
+    ctx.fillStyle = profile.bootColor;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Small gilt rosette buckle
+    ctx.fillStyle = "#facc15";
+    ctx.beginPath();
+    ctx.arc(6, shinLen - 2, 2.6, 0, Math.PI * 2);
+    ctx.fill();
   } else {
     // Contrasting knitted wool stockings + low square-toed shoes (`skor`) with brass buckle
     const stockGrad = ctx.createLinearGradient(-11, 0, 12, shinLen);
@@ -413,6 +450,105 @@ function drawIKArm(
       isBack ? "#e2e8f0" : "#ffffff",
       OUTLINE,
       2.2,
+    );
+  } else if (profile.garmentCut === "baroque_gown_burgher") {
+    // Prosperous 1648 Prague burgher woman's three-quarter brocade sleeve with puffed white lace chemise ruffle
+    const forearmDx = hand.x - elbow.x;
+    const forearmDy = hand.y - elbow.y;
+    const puffX = elbow.x + forearmDx * 0.36;
+    const puffY = elbow.y + forearmDy * 0.36;
+    const wristX = elbow.x + forearmDx * 0.76;
+    const wristY = elbow.y + forearmDy * 0.76;
+
+    drawRoundedLimb(ctx, shoulder.x, shoulder.y, elbow.x, elbow.y, 19, 17, upperGrad, OUTLINE, 2.8);
+    // Gold-trimmed 3/4 gown sleeve edge
+    drawRoundedLimb(
+      ctx,
+      elbow.x,
+      elbow.y,
+      puffX,
+      puffY,
+      19,
+      20,
+      isBack ? profile.coatShadow : profile.cuffColor,
+      OUTLINE,
+      2.4,
+    );
+    // Billowing white lace-edged linen chemise sleeve (`rukávce`)
+    drawRoundedLimb(
+      ctx,
+      puffX,
+      puffY,
+      wristX,
+      wristY,
+      19.5,
+      14,
+      isBack ? "#d6cfc2" : profile.shirtColor,
+      OUTLINE,
+      2.3,
+    );
+    // Bare wrist emerging from lace cuff
+    drawRoundedLimb(
+      ctx,
+      wristX,
+      wristY,
+      hand.x,
+      hand.y,
+      11,
+      9.5,
+      isBack ? "#be9473" : profile.skinTone,
+      OUTLINE,
+      2.2,
+    );
+  } else if (
+    profile.garmentCut === "baroque_gown_artisan" ||
+    profile.garmentCut === "artisan_civilian"
+  ) {
+    // Working Baroque guild artisan / craftswoman: gathered linen shirt sleeves rolled above the forearm
+    const linenColor = isBack ? "#cfc5b2" : profile.shirtColor;
+    const forearmDx = hand.x - elbow.x;
+    const forearmDy = hand.y - elbow.y;
+    const rollX = elbow.x + forearmDx * 0.38;
+    const rollY = elbow.y + forearmDy * 0.38;
+    const isWoman = profile.garmentCut === "baroque_gown_artisan";
+
+    drawRoundedLimb(
+      ctx,
+      shoulder.x,
+      shoulder.y,
+      elbow.x,
+      elbow.y,
+      isWoman ? 19 : 22,
+      isWoman ? 17 : 19,
+      linenColor,
+      OUTLINE,
+      2.8,
+    );
+    // Rolled-up linen sleeve cuff
+    drawRoundedLimb(
+      ctx,
+      elbow.x,
+      elbow.y,
+      rollX,
+      rollY,
+      isWoman ? 18 : 20,
+      isWoman ? 16 : 18,
+      isBack ? "#bfb5a2" : "#faf6ec",
+      OUTLINE,
+      2.4,
+    );
+    // Bare sturdy working forearm
+    drawRoundedLimb(
+      ctx,
+      rollX,
+      rollY,
+      hand.x,
+      hand.y,
+      isWoman ? 12 : 14.5,
+      isWoman ? 10 : 12.5,
+      isBack ? "#be9473" : profile.skinTone,
+      OUTLINE,
+      2.4,
     );
   } else {
     drawRoundedLimb(ctx, shoulder.x, shoulder.y, elbow.x, elbow.y, 22, 18, upperGrad, OUTLINE, 3.0);
@@ -721,8 +857,355 @@ function drawTorsoAndArmor(
     ctx.strokeRect(-3, -16, 13, 14);
 
     drawMudSplatters(ctx, hemSwing * 0.6, 36, 82, 22, profile.mudIntensity, profile.scratchSeed + 11, 8);
+  } else if (
+    profile.garmentCut === "baroque_gown_burgher" ||
+    profile.garmentCut === "baroque_gown_artisan"
+  ) {
+    // --- AUTHENTIC 1648 BOHEMIAN BAROQUE WOMAN'S GOWN (`ŠNĚROVAČKA`, `SUKNĚ`, `FICHU`, `ZÁSTĚRA`) ---
+    const isBurgher = profile.garmentCut === "baroque_gown_burgher";
+    const skirtBottom = isBurgher ? 66 : profile.id === "dorota_raftswoman" ? 56 : 62;
+    const ripple = Math.sin(pose.time * 4.2 + pose.stridePhase) * 2.8;
+
+    // 1. Full pleated ankle-length Baroque overskirt (`sukně`) + silk petticoat panel (`spodnička`)
+    const skirtGrad = ctx.createLinearGradient(-48, -12, 52, skirtBottom);
+    skirtGrad.addColorStop(0, profile.coatLight);
+    skirtGrad.addColorStop(0.45, profile.coatBase);
+    skirtGrad.addColorStop(1, profile.coatShadow);
+
+    ctx.beginPath();
+    ctx.moveTo(-21, -15);
+    ctx.lineTo(22, -15);
+    ctx.quadraticCurveTo(46, 12, 54 + hemSwing * 0.95, skirtBottom);
+    ctx.quadraticCurveTo(22 + hemSwing * 0.8, skirtBottom + 5 + ripple, 0 + hemSwing * 0.72, skirtBottom + 2);
+    ctx.quadraticCurveTo(-24 + hemSwing * 0.8, skirtBottom + 5 - ripple, -52 + hemSwing * 0.95, skirtBottom - 1);
+    ctx.quadraticCurveTo(-44, 12, -21, -15);
+    ctx.closePath();
+    ctx.fillStyle = skirtGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.3;
+    ctx.stroke();
+
+    // Parted front overskirt revealing a quilted cream-gold silk petticoat (burgher women)
+    if (isBurgher) {
+      const pettiGrad = ctx.createLinearGradient(-16, -12, 20, skirtBottom);
+      pettiGrad.addColorStop(0, "#faf4e6");
+      pettiGrad.addColorStop(0.55, profile.liningColor);
+      pettiGrad.addColorStop(1, "#bfa982");
+
+      ctx.beginPath();
+      ctx.moveTo(-6, -12);
+      ctx.lineTo(8, -12);
+      ctx.quadraticCurveTo(21 + hemSwing * 0.6, 22, 24 + hemSwing * 0.85, skirtBottom + 2);
+      ctx.lineTo(-22 + hemSwing * 0.85, skirtBottom + 1);
+      ctx.quadraticCurveTo(-18 + hemSwing * 0.6, 22, -6, -12);
+      ctx.closePath();
+      ctx.fillStyle = pettiGrad;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.4;
+      ctx.stroke();
+
+      // Delicate gold brocade hem band on burgher gown & petticoat
+      ctx.strokeStyle = "#d4a73f";
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(-48 + hemSwing * 0.92, skirtBottom - 7);
+      ctx.quadraticCurveTo(0 + hemSwing * 0.78, skirtBottom - 2, 50 + hemSwing * 0.92, skirtBottom - 6);
+      ctx.stroke();
+    }
+
+    // Soft radial Baroque skirt pleats
+    ctx.strokeStyle = "rgba(12, 10, 10, 0.30)";
+    ctx.lineWidth = 2.0;
+    for (const px of [-26, -12, 12, 28]) {
+      ctx.beginPath();
+      ctx.moveTo(px * 0.52, -10);
+      ctx.quadraticCurveTo(px * 0.95 + hemSwing * 0.45, 22, px * 1.45 + hemSwing * 0.88, skirtBottom - 4);
+      ctx.stroke();
+    }
+
+    // 2. Crisp white linen apron (`zástěra`) for working women & apothecary (Klára, Barbora, Dorota)
+    if (!isBurgher || profile.hasToolSatchel) {
+      const apronGrad = ctx.createLinearGradient(-24, -14, 26, skirtBottom - 8);
+      apronGrad.addColorStop(0, "#faf7f0");
+      apronGrad.addColorStop(0.65, "#e6decb");
+      apronGrad.addColorStop(1, "#c7bba2");
+
+      ctx.beginPath();
+      ctx.moveTo(-20, -14);
+      ctx.lineTo(22, -14);
+      ctx.quadraticCurveTo(32 + hemSwing * 0.55, 20, 34 + hemSwing * 0.8, skirtBottom - 8);
+      ctx.quadraticCurveTo(0 + hemSwing * 0.72, skirtBottom - 4, -32 + hemSwing * 0.8, skirtBottom - 9);
+      ctx.quadraticCurveTo(-30 + hemSwing * 0.55, 20, -20, -14);
+      ctx.closePath();
+      ctx.fillStyle = apronGrad;
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Subtle craft stains: black printer's ink smudges on Barbora's apron; herb sprigs on Klára's pocket
+      if (profile.id === "barbora_printer") {
+        ctx.fillStyle = "rgba(24, 24, 30, 0.38)";
+        ctx.beginPath();
+        ctx.ellipse(-8, 12, 9, 5.5, 0.3, 0, Math.PI * 2);
+        ctx.ellipse(10, 28, 10, 6, -0.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (profile.id === "klara_apothecary") {
+        // Embroidered linen herb pocket & dried green rosemary sprigs
+        ctx.fillStyle = "#efe8d8";
+        ctx.strokeStyle = OUTLINE;
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.roundRect(4, 6, 17, 15, 3);
+        ctx.fill();
+        ctx.stroke();
+        ctx.strokeStyle = "#15803d";
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        ctx.moveTo(9, 7);
+        ctx.lineTo(7, -3);
+        ctx.moveTo(14, 7);
+        ctx.lineTo(17, -2);
+        ctx.stroke();
+      }
+    }
+
+    // 3. Fitted V-waisted 17th-century laced Baroque bodice (`šněrovačka`)
+    const bodiceGrad = ctx.createLinearGradient(-28, -70, 28, -8);
+    bodiceGrad.addColorStop(0, profile.coatLight);
+    bodiceGrad.addColorStop(0.5, profile.coatBase);
+    bodiceGrad.addColorStop(1, profile.coatShadow);
+
+    ctx.beginPath();
+    ctx.moveTo(-25, -69 - breath * 0.45);
+    ctx.lineTo(25, -69 - breath * 0.45);
+    ctx.quadraticCurveTo(28, -42, 21, -14);
+    ctx.lineTo(1, -2); // Pointed Baroque stomacher waist tip
+    ctx.lineTo(-20, -14);
+    ctx.quadraticCurveTo(-27, -42, -25, -69 - breath * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = bodiceGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.1;
+    ctx.stroke();
+
+    // Central stomacher panel with authentic criss-cross bodice lacing (`šněrování`)
+    ctx.fillStyle = isBurgher ? "#efe5cf" : "#e5dcc8";
+    ctx.beginPath();
+    ctx.moveTo(-9, -56 - breath * 0.3);
+    ctx.lineTo(11, -56 - breath * 0.3);
+    ctx.lineTo(6, -12);
+    ctx.lineTo(-4, -12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+
+    ctx.strokeStyle = isBurgher ? "#d4a73f" : "#6b3424";
+    ctx.lineWidth = 2.0;
+    for (let ly = -52; ly <= -18; ly += 8.5) {
+      ctx.beginPath();
+      ctx.moveTo(-7, ly);
+      ctx.lineTo(9, ly + 5);
+      ctx.moveTo(9, ly);
+      ctx.lineTo(-7, ly + 5);
+      ctx.stroke();
+    }
+
+    // 4. Draped white linen / scalloped lace Baroque shoulder kerchief (`fichu` / `šátek přes ramena`)
+    ctx.beginPath();
+    ctx.moveTo(-28, -68 - breath * 0.45);
+    ctx.quadraticCurveTo(0, -76 - breath * 0.45, 28, -68 - breath * 0.45);
+    ctx.quadraticCurveTo(24, -52, 2, -45 - breath * 0.3);
+    ctx.quadraticCurveTo(-24, -52, -28, -68 - breath * 0.45);
+    ctx.closePath();
+    ctx.fillStyle = profile.shirtColor;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.stroke();
+
+    // Small pearl/gold brooch clasping the fichu at the collarbone (burgher women)
+    if (isBurgher) {
+      ctx.fillStyle = "#facc15";
+      ctx.beginPath();
+      ctx.arc(1, -50 - breath * 0.35, 3.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = OUTLINE;
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+    }
+
+    // Waist apron tie / woven silk ribbon belt
+    ctx.strokeStyle = isBurgher ? "#d4a73f" : "#efe8d8";
+    ctx.lineWidth = 3.2;
+    ctx.beginPath();
+    ctx.moveTo(-22, -14);
+    ctx.quadraticCurveTo(1, -10, 23, -14);
+    ctx.stroke();
+
+    drawMudSplatters(ctx, hemSwing * 0.5, skirtBottom - 16, 86, 18, profile.mudIntensity, profile.scratchSeed + 11, 6);
+  } else if (profile.garmentCut === "artisan_civilian") {
+    // --- 1648 PRAGUE GUILD CRAFTSMAN: LOOSE LINEN WORK SHIRT UNDER UNBUTTONED WAISTCOAT (`KAZAJKA`) ---
+    const shirtGrad = ctx.createLinearGradient(-32, -70, 32, 20);
+    shirtGrad.addColorStop(0, "#faf6ee");
+    shirtGrad.addColorStop(0.6, profile.shirtColor);
+    shirtGrad.addColorStop(1, "#cfc4b0");
+
+    // Full gathered linen work shirt base
+    ctx.beginPath();
+    ctx.moveTo(-31, -70 - breath * 0.5);
+    ctx.lineTo(31, -70 - breath * 0.5);
+    ctx.quadraticCurveTo(37, -20, 38 + hemSwing * 0.6, 26);
+    ctx.lineTo(-36 + hemSwing * 0.6, 26);
+    ctx.quadraticCurveTo(-36, -20, -31, -70 - breath * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = shirtGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Unbuttoned artisan guild waistcoat/vest (`kazajka`) framing the linen shirt front
+    const vestGrad = ctx.createLinearGradient(-36, -70, 36, 32);
+    vestGrad.addColorStop(0, profile.coatLight);
+    vestGrad.addColorStop(0.5, profile.coatBase);
+    vestGrad.addColorStop(1, profile.coatShadow);
+
+    // Left vest panel
+    ctx.beginPath();
+    ctx.moveTo(-32, -71 - breath * 0.5);
+    ctx.lineTo(-9, -71 - breath * 0.5);
+    ctx.lineTo(-6, 30 + hemSwing * 0.35);
+    ctx.lineTo(-39 + hemSwing * 0.75, 29);
+    ctx.quadraticCurveTo(-37, -22, -32, -71 - breath * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = vestGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.0;
+    ctx.stroke();
+
+    // Right vest panel
+    ctx.beginPath();
+    ctx.moveTo(10, -71 - breath * 0.5);
+    ctx.lineTo(32, -71 - breath * 0.5);
+    ctx.quadraticCurveTo(37, -22, 41 + hemSwing * 0.75, 29);
+    ctx.lineTo(8, 30 + hemSwing * 0.35);
+    ctx.closePath();
+    ctx.fillStyle = vestGrad;
+    ctx.fill();
+    ctx.stroke();
+
+    // Brass / horn buttons along vest edge
+    ctx.fillStyle = profile.buttonColor;
+    for (let y = -54; y <= 6; y += 11) {
+      ctx.beginPath();
+      ctx.arc(13, y - breath * 0.25, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Open-throat linen shirt lace tie
+    ctx.strokeStyle = "#5c3b20";
+    ctx.lineWidth = 2.0;
+    ctx.beginPath();
+    ctx.moveTo(-4, -64 - breath * 0.4);
+    ctx.lineTo(5, -57 - breath * 0.4);
+    ctx.moveTo(5, -64 - breath * 0.4);
+    ctx.lineTo(-4, -57 - breath * 0.4);
+    ctx.stroke();
+
+    // Sturdy craftsman leather belt & simple brass buckle
+    ctx.fillStyle = "#3b2313";
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.roundRect(-36, -14, 72, 11.5, 3);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#d4a73f";
+    ctx.fillRect(-3, -15, 13, 13);
+    ctx.strokeRect(-3, -15, 13, 13);
+  } else if (profile.garmentCut === "scholar_gown") {
+    // --- 1648 PRAGUE UNIVERSITY / KLEMENTINUM SCHOLAR GOWN (`TALÁR`) OVER DARK DOUBLET ---
+    const doubletGrad = ctx.createLinearGradient(-32, -72, 32, 36);
+    doubletGrad.addColorStop(0, profile.coatLight);
+    doubletGrad.addColorStop(0.5, profile.coatBase);
+    doubletGrad.addColorStop(1, profile.coatShadow);
+
+    // Inner scholar doublet
+    ctx.beginPath();
+    ctx.moveTo(-30, -71 - breath * 0.5);
+    ctx.lineTo(30, -71 - breath * 0.5);
+    ctx.quadraticCurveTo(36, -20, 38 + hemSwing * 0.7, 34);
+    ctx.lineTo(-36 + hemSwing * 0.7, 34);
+    ctx.quadraticCurveTo(-35, -20, -30, -71 - breath * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = doubletGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.2;
+    ctx.stroke();
+
+    // Draped open Baroque university academic gown (`talár`) falling below knees
+    const gownGrad = ctx.createLinearGradient(-46, -70, 46, 56);
+    gownGrad.addColorStop(0, "#2d3548");
+    gownGrad.addColorStop(0.5, "#171c28");
+    gownGrad.addColorStop(1, "#090b10");
+
+    // Left & right open academic robe panels with crimson university lining
+    ctx.beginPath();
+    ctx.moveTo(-34, -72 - breath * 0.5);
+    ctx.lineTo(-14, -72 - breath * 0.5);
+    ctx.lineTo(-12 + hemSwing * 0.4, 54);
+    ctx.lineTo(-47 + hemSwing * 0.9, 51);
+    ctx.quadraticCurveTo(-42, -14, -34, -72 - breath * 0.5);
+    ctx.closePath();
+    ctx.fillStyle = gownGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 3.0;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(15, -72 - breath * 0.5);
+    ctx.lineTo(34, -72 - breath * 0.5);
+    ctx.quadraticCurveTo(42, -14, 49 + hemSwing * 0.9, 52);
+    ctx.lineTo(13 + hemSwing * 0.4, 54);
+    ctx.closePath();
+    ctx.fillStyle = gownGrad;
+    ctx.fill();
+    ctx.stroke();
+
+    // Gold academic trim along front lapels of the scholar gown
+    ctx.strokeStyle = "#d4a73f";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-14, -66);
+    ctx.lineTo(-12 + hemSwing * 0.4, 50);
+    ctx.moveTo(15, -66);
+    ctx.lineTo(13 + hemSwing * 0.4, 50);
+    ctx.stroke();
+
+    // Center doublet buttons & leather belt
+    ctx.fillStyle = profile.buttonColor;
+    for (let y = -54; y <= 6; y += 10.5) {
+      ctx.beginPath();
+      ctx.arc(2, y - breath * 0.25, 2.4, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.fillStyle = "#2b1c12";
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.4;
+    ctx.fillRect(-14, -15, 29, 10.5);
+    ctx.strokeRect(-14, -15, 29, 10.5);
   } else {
-    // --- STANDARD 1648 KABÁTEC / KOLET / SCHOLAR COAT / ARTISAN TUNIC ---
+    // --- STANDARD 1648 KABÁTEC / KOLET / MILITARY COAT ---
     const coatGrad = ctx.createLinearGradient(-44, -76, 44, 48);
     coatGrad.addColorStop(0, profile.coatLight);
     coatGrad.addColorStop(0.45, profile.coatBase);
@@ -1370,21 +1853,22 @@ function drawChestEquipment(
     ctx.restore();
   }
 
+  // 3B. White clerical linen tabs (`kolárek`) for ALL Jesuit priests & historians (Plachý, Balbín, Tadeáš)
+  if (profile.garmentCut === "jesuit_cassock") {
+    ctx.save();
+    ctx.translate(0, -72 - breath * 0.5);
+    ctx.fillStyle = "#f8fafc";
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.0;
+    ctx.fillRect(-10, -2, 8.5, 13);
+    ctx.strokeRect(-10, -2, 8.5, 13);
+    ctx.fillRect(1.5, -2, 8.5, 13);
+    ctx.strokeRect(1.5, -2, 8.5, 13);
+    ctx.restore();
+  }
+
   // 4. Steel Military Gorget (`Nákrčník` — worn at the throat by Father Jiří Plachý, Jan Matěj, & Bartoloměj)
   if (profile.hasGorget) {
-    // White clerical linen tabs (`kolárek`) peeking above Father Jiří Plachý's military gorget
-    if (profile.garmentCut === "jesuit_cassock") {
-      ctx.save();
-      ctx.translate(0, -72 - breath * 0.5);
-      ctx.fillStyle = "#f8fafc";
-      ctx.strokeStyle = OUTLINE;
-      ctx.lineWidth = 2.0;
-      ctx.fillRect(-10, -2, 8.5, 11);
-      ctx.strokeRect(-10, -2, 8.5, 11);
-      ctx.fillRect(1.5, -2, 8.5, 11);
-      ctx.strokeRect(1.5, -2, 8.5, 11);
-      ctx.restore();
-    }
 
     const specX = pose.specularShift * 14;
     const gorgetGrad = ctx.createLinearGradient(-22 + specX, -70, 22 + specX, -48);
@@ -1445,7 +1929,9 @@ function drawHeadAndHeadgear(
     ctx.restore();
   }
 
-  // 1. Hair locks framing neck & cheeks (extra flowing silver curls for Marshal Colloredo)
+  const isFemaleFace = profile.beard === "feminine";
+
+  // 1. Hair locks framing neck & cheeks (extra flowing silver curls for Colloredo; braided chignon & ringlets for Baroque women)
   ctx.fillStyle = profile.hairColor;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 2.8;
@@ -1458,6 +1944,23 @@ function drawHeadAndHeadgear(
     ctx.closePath();
     ctx.fill();
     ctx.stroke();
+  } else if (isFemaleFace) {
+    // Braided Baroque chignon bun at nape + soft waves framing the cheeks & shoulders
+    ctx.beginPath();
+    ctx.arc(-18, -12, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(-21, -24);
+    ctx.quadraticCurveTo(-26, -6, -19, 8);
+    ctx.quadraticCurveTo(-13, 12, -9, 3);
+    ctx.lineTo(13, 3);
+    ctx.quadraticCurveTo(18, 11, 21, 5);
+    ctx.quadraticCurveTo(24, -8, 19, -24);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.ellipse(-2, -10, 23, 20, 0, 0, Math.PI * 2);
@@ -1467,22 +1970,31 @@ function drawHeadAndHeadgear(
 
   // 2. Expressive face oval with warm chiaroscuro modeling
   const faceGrad = ctx.createLinearGradient(-16, -28, 18, 6);
-  faceGrad.addColorStop(0, "#f5d3b3");
+  faceGrad.addColorStop(0, isFemaleFace ? "#fce0c8" : "#f5d3b3");
   faceGrad.addColorStop(0.45, profile.skinTone);
-  faceGrad.addColorStop(1, "#b8845e");
+  faceGrad.addColorStop(1, isFemaleFace ? "#cfa07e" : "#b8845e");
   ctx.beginPath();
-  ctx.ellipse(1, -14, 18.5, 19.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(1, -14, isFemaleFace ? 16.5 : 18.5, isFemaleFace ? 18.5 : 19.5, 0, 0, Math.PI * 2);
   ctx.fillStyle = faceGrad;
   ctx.fill();
   ctx.strokeStyle = OUTLINE;
-  ctx.lineWidth = 3.0;
+  ctx.lineWidth = isFemaleFace ? 2.6 : 3.0;
   ctx.stroke();
 
-  // Chiaroscuro brow shadow cast by hat/helmet brim across upper forehead
-  ctx.fillStyle = "rgba(14, 12, 16, 0.54)";
-  ctx.beginPath();
-  ctx.ellipse(1, -22, 17.5, 7.5, 0, 0, Math.PI * 2);
-  ctx.fill();
+  // Chiaroscuro brow shadow (softened for women wearing bonnets/coifs/headscarves so their faces shine cleanly)
+  if (!isFemaleFace) {
+    ctx.fillStyle = "rgba(14, 12, 16, 0.54)";
+    ctx.beginPath();
+    ctx.ellipse(1, -22, 17.5, 7.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+  } else {
+    // Soft Baroque portrait rosy cheek blush & temple hair ringlets
+    ctx.fillStyle = "rgba(217, 94, 102, 0.28)";
+    ctx.beginPath();
+    ctx.ellipse(-6.5, -10, 4.8, 3.0, 0, 0, Math.PI * 2);
+    ctx.ellipse(10.5, -10, 4.5, 2.8, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
   // Eyes (subtly shifting with idle look-around `headLookX`)
   const lx = pose.headLookX;
@@ -1501,6 +2013,35 @@ function drawHeadAndHeadgear(
     ctx.beginPath();
     ctx.arc(9 + lx * 0.4, -15, 2.7, 0, Math.PI * 2);
     ctx.fill();
+  } else if (isFemaleFace) {
+    // Expressive Baroque feminine eyes with subtle lashes & arched brows
+    ctx.strokeStyle = profile.hairColor;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.moveTo(-8.5 + lx * 0.3, -19.5);
+    ctx.quadraticCurveTo(-4.5 + lx * 0.3, -22, -0.5 + lx * 0.3, -19.8);
+    ctx.moveTo(5 + lx * 0.3, -19.8);
+    ctx.quadraticCurveTo(9 + lx * 0.3, -22, 13 + lx * 0.3, -19.5);
+    ctx.stroke();
+
+    ctx.fillStyle = "#1c1917";
+    ctx.beginPath();
+    ctx.arc(-4.2 + lx * 0.4, -15, 2.6, 0, Math.PI * 2);
+    ctx.arc(8.6 + lx * 0.4, -15, 2.6, 0, Math.PI * 2);
+    ctx.fill();
+    // Crisp eye catchlights
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(-5 + lx * 0.4, -15.8, 0.9, 0, Math.PI * 2);
+    ctx.arc(7.8 + lx * 0.4, -15.8, 0.9, 0, Math.PI * 2);
+    ctx.fill();
+    // Delicate nose shadow
+    ctx.strokeStyle = "rgba(128, 84, 62, 0.42)";
+    ctx.lineWidth = 1.3;
+    ctx.beginPath();
+    ctx.moveTo(2.4 + lx * 0.25, -14.5);
+    ctx.lineTo(3.4 + lx * 0.25, -10);
+    ctx.stroke();
   } else {
     ctx.beginPath();
     ctx.arc(-4.5 + lx * 0.45, -15, 2.5, 0, Math.PI * 2);
@@ -1514,11 +2055,20 @@ function drawHeadAndHeadgear(
     ctx.stroke();
   }
 
-  // 17th-century mustache & beard styles
+  // 17th-century mustache, beard, or feminine lips
   ctx.fillStyle = profile.hairColor;
   ctx.strokeStyle = OUTLINE;
   ctx.lineWidth = 1.8;
-  if (profile.beard === "silver_marshal") {
+  if (isFemaleFace) {
+    // Graceful Baroque rose-carmine lips
+    ctx.fillStyle = "#b84b54";
+    ctx.beginPath();
+    ctx.moveTo(-2.5, -5.2);
+    ctx.quadraticCurveTo(2.2, -7.2, 6.8, -5.2);
+    ctx.quadraticCurveTo(2.2, -2.4, -2.5, -5.2);
+    ctx.closePath();
+    ctx.fill();
+  } else if (profile.beard === "silver_marshal") {
     // Distinguished silver-white Grand Marshal mustache & pointed Wallenstein/imperial Van Dyke goatee
     ctx.fillStyle = "#ffffff";
     ctx.strokeStyle = "#475569";
@@ -1599,7 +2149,184 @@ function drawHeadAndHeadgear(
   // 3. Headgear rendered strictly ON TOP of the upper forehead (Pillar 3)
   const specX = pose.specularShift * 14;
 
-  if (profile.headgear === "nightcap") {
+  if (profile.headgear === "baroque_bonnet") {
+    // Prosperous 1648 Old Town Prague burgher woman's crimson velvet & pleated lace Baroque bonnet (`čepec`) with pearls
+    const bonnetGrad = ctx.createLinearGradient(-22, -44, 18, -16);
+    bonnetGrad.addColorStop(0, "#a82431");
+    bonnetGrad.addColorStop(0.55, profile.hatColor);
+    bonnetGrad.addColorStop(1, profile.hatShadow);
+
+    // Back gathered velvet bonnet crown
+    ctx.beginPath();
+    ctx.moveTo(-24, -15);
+    ctx.quadraticCurveTo(-26, -42, -2, -43);
+    ctx.quadraticCurveTo(16, -43, 19, -24);
+    ctx.quadraticCurveTo(4, -29, -12, -22);
+    ctx.quadraticCurveTo(-18, -14, -24, -15);
+    ctx.closePath();
+    ctx.fillStyle = bonnetGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.7;
+    ctx.stroke();
+
+    // Pleated white lace front halo framing the forehead & temples
+    ctx.beginPath();
+    ctx.moveTo(-17, -14);
+    ctx.quadraticCurveTo(-16, -35, 2, -37);
+    ctx.quadraticCurveTo(17, -36, 18, -22);
+    ctx.quadraticCurveTo(4, -28, -11, -21);
+    ctx.closePath();
+    ctx.fillStyle = "#faf6ee";
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.1;
+    ctx.stroke();
+
+    // Gold embroidery band & tiny pearl edging beads along the bonnet brow
+    ctx.strokeStyle = "#d4a73f";
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-15, -21);
+    ctx.quadraticCurveTo(2, -35, 17, -23);
+    ctx.stroke();
+
+    ctx.fillStyle = "#fffbeb";
+    for (const [px, py] of [
+      [-11, -24],
+      [-5, -29],
+      [2, -31],
+      [9, -29],
+      [14, -25],
+    ]) {
+      ctx.beginPath();
+      ctx.arc(px!, py!, 1.8, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // Soft chestnut ringlets curling at temples beneath the lace halo
+    ctx.fillStyle = profile.hairColor;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.6;
+    ctx.beginPath();
+    ctx.arc(-15, -13, 4.5, 0, Math.PI * 2);
+    ctx.arc(16, -13, 3.8, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  } else if (profile.headgear === "linen_coif") {
+    // Authentic 17th-century Bohemian starched white linen coif (`čepec`) with folded cheek lappets (Klára & Barbora)
+    const coifGrad = ctx.createLinearGradient(-22, -44, 18, -14);
+    coifGrad.addColorStop(0, "#ffffff");
+    coifGrad.addColorStop(0.6, profile.hatColor);
+    coifGrad.addColorStop(1, profile.hatShadow);
+
+    ctx.beginPath();
+    ctx.moveTo(-23, -10);
+    ctx.quadraticCurveTo(-25, -42, 0, -43);
+    ctx.quadraticCurveTo(18, -42, 19, -21);
+    ctx.lineTo(15, -22);
+    ctx.quadraticCurveTo(2, -31, -13, -21);
+    ctx.quadraticCurveTo(-18, -12, -16, -4);
+    ctx.closePath();
+    ctx.fillStyle = coifGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.6;
+    ctx.stroke();
+
+    // Folded starched linen turn-back brow cuff
+    ctx.beginPath();
+    ctx.moveTo(-16, -18);
+    ctx.quadraticCurveTo(1, -36, 17, -22);
+    ctx.quadraticCurveTo(2, -29, -13, -15);
+    ctx.closePath();
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 1.9;
+    ctx.stroke();
+
+    // Colored silk binding ribbon at nape
+    ctx.strokeStyle = profile.ribbonColor;
+    ctx.lineWidth = 2.6;
+    ctx.beginPath();
+    ctx.moveTo(-20, -16);
+    ctx.quadraticCurveTo(-24, -6, -19, 3);
+    ctx.stroke();
+  } else if (profile.headgear === "headscarf") {
+    // Working Bohemian woman's knotted crimson-and-cream kerchief (`šátek`) over dark hair (Dorota)
+    const scarfGrad = ctx.createLinearGradient(-22, -42, 18, -14);
+    scarfGrad.addColorStop(0, "#c82d33");
+    scarfGrad.addColorStop(0.55, profile.hatColor);
+    scarfGrad.addColorStop(1, profile.hatShadow);
+
+    ctx.beginPath();
+    ctx.moveTo(-24, -12);
+    ctx.quadraticCurveTo(-24, -40, 0, -41);
+    ctx.quadraticCurveTo(18, -40, 19, -22);
+    ctx.quadraticCurveTo(2, -30, -14, -20);
+    ctx.quadraticCurveTo(-19, -12, -24, -12);
+    ctx.closePath();
+    ctx.fillStyle = scarfGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.7;
+    ctx.stroke();
+
+    // Cream folk-woven hem stripe along the kerchief front edge
+    ctx.strokeStyle = profile.ribbonColor;
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(-17, -18);
+    ctx.quadraticCurveTo(2, -33, 18, -23);
+    ctx.stroke();
+
+    // Knotted trailing scarf tails fluttering at the nape
+    ctx.fillStyle = profile.hatColor;
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.1;
+    ctx.beginPath();
+    ctx.moveTo(-22, -13);
+    ctx.lineTo(-32, -2);
+    ctx.lineTo(-24, 3);
+    ctx.lineTo(-18, -8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  } else if (profile.headgear === "artisan_cap") {
+    // 17th-century Prague guild master's soft velvet/wool cap (`čapka`) with upturned cloth/fur cuff brim
+    const capGrad = ctx.createLinearGradient(-20, -46, 20, -20);
+    capGrad.addColorStop(0, "#4a3b30");
+    capGrad.addColorStop(0.5, profile.hatColor);
+    capGrad.addColorStop(1, profile.hatShadow);
+
+    // Softly pleated beret-like guild crown
+    ctx.beginPath();
+    ctx.moveTo(-22, -22);
+    ctx.quadraticCurveTo(-26, -44, -2, -46);
+    ctx.quadraticCurveTo(24, -46, 22, -22);
+    ctx.closePath();
+    ctx.fillStyle = capGrad;
+    ctx.fill();
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.9;
+    ctx.stroke();
+
+    // Upturned fur/wool cuff brim sitting snugly on the brow
+    ctx.fillStyle = "#5c4738";
+    ctx.strokeStyle = OUTLINE;
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(-24, -28, 48, 9.5, 4);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle gilt guild clasp pin
+    ctx.fillStyle = profile.ribbonColor;
+    ctx.beginPath();
+    ctx.arc(-11, -23.5, 2.8, 0, Math.PI * 2);
+    ctx.fill();
+  } else if (profile.headgear === "nightcap") {
     // Field Marshal Colloredo's crimson velvet sleeping cap (`noční čapka`) with gold trim & silver hair curls!
     const capGrad = ctx.createLinearGradient(-20, -48, 20, -18);
     capGrad.addColorStop(0, "#dc2626");

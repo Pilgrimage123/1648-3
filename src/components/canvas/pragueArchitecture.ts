@@ -15,6 +15,7 @@
  */
 
 import * as THREE from "three";
+import { KLEMENTINUM_LIBRARY_GEOMETRY } from "../../core/mission7";
 
 export type ArchitecturalStyle = "renaissance" | "baroque" | "gothic";
 export type FacadeFinish = "sgraffito" | "fresco" | "gothic_plaster" | "baroque_stucco";
@@ -26,7 +27,14 @@ export type CrownKind =
   | "renaissance_attic"
   | "baroque_gable"
   | "gothic_gable";
-export type MissionId = "mission1" | "mission2" | "mission3";
+export type MissionId =
+  | "mission1"
+  | "mission2"
+  | "mission3"
+  | "mission4"
+  | "mission5"
+  | "mission6"
+  | "mission7";
 
 export interface BoardBounds {
   minX: number;
@@ -186,6 +194,35 @@ export const MISSION3_BOARD_BOUNDS: BoardBounds = {
   maxX: 10.4,
   minZ: -11.4,
   maxZ: 3.4,
+};
+
+/** Playable bounds for Mission 4 (Old Town Mills, Water Tower & Vltava weir millrace). */
+export const MISSION4_BOARD_BOUNDS: BoardBounds = {
+  minX: -16.0,
+  maxX: 12.8,
+  minZ: -12.8,
+  maxZ: 11.2,
+};
+
+/** Playable bounds for Mission 5 (Klementinum Cloister, Observatory & Jesuit Printing Shop). */
+export const MISSION5_BOARD_BOUNDS: BoardBounds = {
+  minX: -8.6,
+  maxX: 8.6,
+  minZ: -14.8,
+  maxZ: 16.4,
+};
+
+/** Playable bounds for Mission 6 (Horse Gate Breach, Subterranean Countermine & Bastion Watchtower). */
+export const MISSION6_BOARD_BOUNDS: BoardBounds = {
+  minX: -9.6,
+  maxX: 11.2,
+  minZ: -9.6,
+  maxZ: 9.6,
+};
+
+/** Playable bounds for Mission 7 (Klementinum Baroque Library Hall, derived from KLEMENTINUM_LIBRARY_GEOMETRY). */
+export const MISSION7_BOARD_BOUNDS: BoardBounds = {
+  ...KLEMENTINUM_LIBRARY_GEOMETRY.boardBounds,
 };
 
 export function mulberry32(seed: number) {
@@ -1295,6 +1332,365 @@ export function getMissionRowSpecs(mission: MissionId): RowSpec[] {
         eavesRange: [7.4, 10.2],
         maxTotalH: 14.4,
         district: "mala_strana",
+      },
+    ];
+  }
+
+  if (mission === "mission4") {
+    // Dawn Old Town Mills (Staroměstské mlýny): Staré Město east/north/south, open Vltava west, Malá Strana far west
+    return [
+      // Old Town terraced rows east behind the millhouse (board maxX = 12.8)
+      {
+        from: -40,
+        to: 40,
+        at: 19.4,
+        alongX: false,
+        depth: 6.6,
+        normal: [-1, 0],
+        eavesRange: [5.0, 6.5],
+        maxTotalH: 10.4,
+        district: "stare_mesto",
+      },
+      {
+        from: -44,
+        to: 44,
+        at: 27.8,
+        alongX: false,
+        depth: 7.4,
+        normal: [-1, 0],
+        eavesRange: [7.8, 10.6],
+        maxTotalH: 15.0,
+        district: "stare_mesto",
+      },
+      {
+        from: -46,
+        to: 46,
+        at: 36.8,
+        alongX: false,
+        depth: 7.8,
+        normal: [-1, 0],
+        eavesRange: [9.8, 13.0],
+        maxTotalH: 18.0,
+        district: "stare_mesto",
+      },
+      // Old Town riverside blocks north & south of the mill quay (strictly east of Vltava x = -3.2)
+      {
+        from: -1.8,
+        to: 15.2,
+        at: -18.8,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, 1],
+        eavesRange: [5.2, 6.6],
+        maxTotalH: 10.4,
+        district: "stare_mesto",
+      },
+      {
+        from: -1.8,
+        to: 15.2,
+        at: 17.6,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, -1],
+        eavesRange: [5.0, 6.4],
+        maxTotalH: 10.2,
+        district: "stare_mesto",
+      },
+      {
+        from: -1.8,
+        to: 15.2,
+        at: -27.4,
+        alongX: true,
+        depth: 7.2,
+        normal: [0, 1],
+        eavesRange: [7.6, 10.4],
+        maxTotalH: 14.8,
+        district: "stare_mesto",
+      },
+      {
+        from: -1.8,
+        to: 15.2,
+        at: 26.4,
+        alongX: true,
+        depth: 7.2,
+        normal: [0, -1],
+        eavesRange: [7.6, 10.4],
+        maxTotalH: 14.8,
+        district: "stare_mesto",
+      },
+      // Malá Strana & Kampa riverfront far west across the Vltava
+      {
+        from: -44,
+        to: 44,
+        at: -61.8,
+        alongX: false,
+        depth: 7.4,
+        normal: [1, 0],
+        eavesRange: [7.5, 10.8],
+        maxTotalH: 15.2,
+        district: "mala_strana",
+      },
+      {
+        from: -48,
+        to: 48,
+        at: -71.0,
+        alongX: false,
+        depth: 8.2,
+        normal: [1, 0],
+        eavesRange: [9.8, 13.6],
+        maxTotalH: 18.5,
+        district: "mala_strana",
+      },
+    ];
+  }
+
+  if (mission === "mission5") {
+    // St. Wenceslas Night at the Klementinum: Old Town collegiate wings & streets framing the open north corridor to Letná
+    return [
+      // East Old Town collegiate / Platnéřská rows (board maxX = 8.6)
+      {
+        from: -38,
+        to: 38,
+        at: 16.2,
+        alongX: false,
+        depth: 6.6,
+        normal: [-1, 0],
+        eavesRange: [5.4, 7.0],
+        maxTotalH: 10.8,
+        district: "stare_mesto",
+      },
+      {
+        from: -42,
+        to: 42,
+        at: 25.0,
+        alongX: false,
+        depth: 7.4,
+        normal: [-1, 0],
+        eavesRange: [8.0, 10.8],
+        maxTotalH: 15.2,
+        district: "stare_mesto",
+      },
+      // West Křižovnická & riverside houses (board minX = -8.6)
+      {
+        from: -38,
+        to: 38,
+        at: -16.4,
+        alongX: false,
+        depth: 6.6,
+        normal: [1, 0],
+        eavesRange: [5.2, 6.8],
+        maxTotalH: 10.6,
+        district: "stare_mesto",
+      },
+      {
+        from: -42,
+        to: 42,
+        at: -25.4,
+        alongX: false,
+        depth: 7.4,
+        normal: [1, 0],
+        eavesRange: [7.8, 10.4],
+        maxTotalH: 14.8,
+        district: "stare_mesto",
+      },
+      // South Karlova Street rows behind the printing shop (board maxZ = 16.4)
+      {
+        from: -24,
+        to: 24,
+        at: 23.6,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, -1],
+        eavesRange: [5.0, 6.6],
+        maxTotalH: 10.4,
+        district: "stare_mesto",
+      },
+      {
+        from: -30,
+        to: 30,
+        at: 32.4,
+        alongX: true,
+        depth: 7.4,
+        normal: [0, -1],
+        eavesRange: [7.6, 10.2],
+        maxTotalH: 14.6,
+        district: "stare_mesto",
+      },
+      // North Old Town flank blocks leaving open sightline corridor (x: -10..10) toward Letná mortar ridge
+      {
+        from: -38,
+        to: -11.5,
+        at: -22.8,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, 1],
+        eavesRange: [5.4, 7.0],
+        maxTotalH: 10.8,
+        district: "stare_mesto",
+      },
+      {
+        from: 11.5,
+        to: 38,
+        at: -22.8,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, 1],
+        eavesRange: [5.4, 7.0],
+        maxTotalH: 10.8,
+        district: "stare_mesto",
+      },
+    ];
+  }
+
+  if (mission === "mission6") {
+    // Storm Night at the Horse Gate Breach (Nové Město): New Town burgher rows west & south behind the rampart,
+    // leaving the eastern siege parallels and northern ditch completely open to the Swedish attack.
+    return [
+      // West New Town rows (Koňský trh / Horse Market behind minX = -9.6)
+      {
+        from: -13.5,
+        to: 13.5,
+        at: -17.4,
+        alongX: false,
+        depth: 6.6,
+        normal: [1, 0],
+        eavesRange: [5.2, 6.8],
+        maxTotalH: 10.6,
+        district: "mala_strana",
+      },
+      {
+        from: -34,
+        to: 34,
+        at: -26.2,
+        alongX: false,
+        depth: 7.4,
+        normal: [1, 0],
+        eavesRange: [7.8, 10.6],
+        maxTotalH: 15.0,
+        district: "mala_strana",
+      },
+      // South New Town rows behind the inner retrenchment (maxZ = 9.6), clearing West Row 1 & 2 cleanly
+      {
+        from: -12.5,
+        to: 22,
+        at: 17.6,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, -1],
+        eavesRange: [5.0, 6.6],
+        maxTotalH: 10.4,
+        district: "mala_strana",
+      },
+      {
+        from: -20.5,
+        to: 28,
+        at: 26.4,
+        alongX: true,
+        depth: 7.4,
+        normal: [0, -1],
+        eavesRange: [7.6, 10.2],
+        maxTotalH: 14.6,
+        district: "stare_mesto",
+      },
+      // North-West New Town flank block keeping the northern moat (x >= -6) & eastern siege approaches clear
+      {
+        from: -20.5,
+        to: -9.5,
+        at: -17.8,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, 1],
+        eavesRange: [5.2, 6.8],
+        maxTotalH: 10.6,
+        district: "stare_mesto",
+      },
+    ];
+  }
+
+  if (mission === "mission7") {
+    // All Hallows' Eve at the Klementinum Baroque Library Hall:
+    // Old Town collegiate wings & Platnéřská / Karlova / Křižovnická burgher blocks surrounding MISSION7_BOARD_BOUNDS (-16.8..16.8, -19.2..18.4)
+    return [
+      // East Old Town Mariánské náměstí & Platnéřská rows (board maxX = 16.8)
+      {
+        from: -36,
+        to: 36,
+        at: 24.4,
+        alongX: false,
+        depth: 6.6,
+        normal: [-1, 0],
+        eavesRange: [5.4, 7.0],
+        maxTotalH: 10.8,
+        district: "stare_mesto",
+      },
+      {
+        from: -40,
+        to: 40,
+        at: 33.4,
+        alongX: false,
+        depth: 7.4,
+        normal: [-1, 0],
+        eavesRange: [8.0, 10.8],
+        maxTotalH: 15.2,
+        district: "stare_mesto",
+      },
+      // West Křižovnická & Charles Bridge approach rows (board minX = -16.8)
+      {
+        from: -36,
+        to: 36,
+        at: -24.4,
+        alongX: false,
+        depth: 6.6,
+        normal: [1, 0],
+        eavesRange: [5.2, 6.8],
+        maxTotalH: 10.6,
+        district: "stare_mesto",
+      },
+      {
+        from: -40,
+        to: 40,
+        at: -33.4,
+        alongX: false,
+        depth: 7.4,
+        normal: [1, 0],
+        eavesRange: [7.8, 10.6],
+        maxTotalH: 14.8,
+        district: "stare_mesto",
+      },
+      // South Karlova Street rows behind the South Archive Vault (board maxZ = 18.4, clear of East/West rows at ±24.4)
+      {
+        from: -18,
+        to: 18,
+        at: 26.0,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, -1],
+        eavesRange: [5.0, 6.6],
+        maxTotalH: 10.4,
+        district: "stare_mesto",
+      },
+      {
+        from: -18,
+        to: 18,
+        at: 34.8,
+        alongX: true,
+        depth: 7.4,
+        normal: [0, -1],
+        eavesRange: [7.6, 10.4],
+        maxTotalH: 14.6,
+        district: "stare_mesto",
+      },
+      // North Old Town blocks beyond the Klementinum portal court (board minZ = -19.2)
+      {
+        from: -18,
+        to: 18,
+        at: -26.8,
+        alongX: true,
+        depth: 6.6,
+        normal: [0, 1],
+        eavesRange: [5.2, 6.8],
+        maxTotalH: 10.6,
+        district: "stare_mesto",
       },
     ];
   }

@@ -4,10 +4,40 @@
  */
 
 import { GRID_DEPTH, GRID_WIDTH } from "../../core/GridSystem";
-import type { GridCoord } from "../../core/types";
+import type { GridCoord, ScenarioId } from "../../core/types";
 
 export const TILE_SIZE = 1.6;
 export const FLOOR_HEIGHT = 2.4;
+export const M7_GROUND_FLOOR_HEIGHT = 4.6;
+export const M7_UPPER_FLOOR_HEIGHT = 3.2;
+
+let _activeWorldScenario: ScenarioId = "mission1";
+
+export function setWorldScenario(scenario: ScenarioId): void {
+  _activeWorldScenario = scenario;
+}
+
+export function getFloorElevation(
+  y: number,
+  scenario: ScenarioId = _activeWorldScenario,
+): number {
+  if (scenario === "mission7") {
+    if (y <= 0) return y * M7_GROUND_FLOOR_HEIGHT;
+    if (y <= 1) return y * M7_GROUND_FLOOR_HEIGHT;
+    return M7_GROUND_FLOOR_HEIGHT + (y - 1) * M7_UPPER_FLOOR_HEIGHT;
+  }
+  return y * FLOOR_HEIGHT;
+}
+
+export function getFloorStoryHeight(
+  floor: number,
+  scenario: ScenarioId = _activeWorldScenario,
+): number {
+  if (scenario === "mission7") {
+    return floor === 0 ? M7_GROUND_FLOOR_HEIGHT : M7_UPPER_FLOOR_HEIGHT;
+  }
+  return FLOOR_HEIGHT;
+}
 
 export function gridToWorld(coord: GridCoord): [number, number, number] {
   return continuousGridToWorld(coord.x, coord.y, coord.z);
@@ -23,7 +53,7 @@ export function continuousGridToWorld(
   z: number,
 ): [number, number, number] {
   const wx = (x - (GRID_WIDTH - 1) * 0.5) * TILE_SIZE;
-  const wy = y * FLOOR_HEIGHT;
+  const wy = getFloorElevation(y);
   const wz = (z - (GRID_DEPTH - 1) * 0.5) * TILE_SIZE;
   return [wx, wy, wz];
 }

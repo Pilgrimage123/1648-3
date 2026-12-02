@@ -715,6 +715,29 @@ export class CombatCalculator {
       }
     }
 
+    // I2) Velitelský rozkaz „Sevřít řady!“ (Mise 6) nebo Balbínovo „Pro jazyk a paměť!“ (Mise 7): +10 % k zásahu
+    let rallyHitModifier = 0;
+    if ((shooter.rallyBuffTurns ?? 0) > 0) {
+      rallyHitModifier = 10;
+      const isLibraryScholar =
+        shooter.id === "player-balbin" ||
+        shooter.id === "player-kaspar" ||
+        shooter.id === "player-veronika" ||
+        shooter.id.startsWith("player-lib-student");
+      hitModifiers.push(
+        statMod(
+          isLibraryScholar ? "m7-balbin-inspire" : "m6-rally-ranks",
+          isLibraryScholar ? "mod.balbinInspire" : "mod.rallyRanks",
+          rallyHitModifier,
+          "percent",
+          "bonus",
+          {
+            detail: isLibraryScholar ? "mod.balbinInspire.detail" : "mod.rallyRanks.detail",
+          },
+        ),
+      );
+    }
+
     const rawHitChance =
       weaponBaseAim +
       shooterSkillBonus +
@@ -726,7 +749,8 @@ export class CombatCalculator {
       forkOrHipModifier +
       shakenModifier +
       marshalModifier +
-      abilityHitModifier;
+      abilityHitModifier +
+      rallyHitModifier;
 
     const hitChance = Math.max(0, Math.min(100, Math.round(rawHitChance)));
 

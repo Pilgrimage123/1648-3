@@ -34,9 +34,30 @@ export default function App() {
     const missionParam = params.get("mission");
     const floorParam = params.get("floor");
     const noTutorial = params.get("notutorial") === "1";
-    if (autostart === "1" || missionParam === "1" || missionParam === "2" || missionParam === "3") {
+    if (
+      autostart === "1" ||
+      missionParam === "1" ||
+      missionParam === "2" ||
+      missionParam === "3" ||
+      missionParam === "4" ||
+      missionParam === "5" ||
+      missionParam === "6" ||
+      missionParam === "7"
+    ) {
       const targetScenario =
-        missionParam === "3" ? "mission3" : missionParam === "2" ? "mission2" : "mission1";
+        missionParam === "7"
+          ? "mission7"
+          : missionParam === "6"
+            ? "mission6"
+            : missionParam === "5"
+              ? "mission5"
+              : missionParam === "4"
+                ? "mission4"
+                : missionParam === "3"
+                  ? "mission3"
+                  : missionParam === "2"
+                    ? "mission2"
+                    : "mission1";
       useGameStore.getState().beginScenario(targetScenario);
       if (noTutorial) {
         useGameStore.getState().skipGuidedTutorial();

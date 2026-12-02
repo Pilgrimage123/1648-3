@@ -1,6 +1,6 @@
 # Praha 1648
 
-Turn-based tactical strategy set in Prague during the Swedish siege of 1648. The player commands through Jesuit Father Jiří Plachý and the Železná vigilie — alongside Prague's guildsmen and defenders across four historical engagements: the palace escape of Field Marshal Colloredo (Mission 1), the defense of the Old Town Bridge Tower and Charles Bridge (Mission 2), the night sortie against the Swedish powder yard on Malá Strana (Mission 3), and the dawn defense of the Old Town Mills and water tower against an incendiary river barge (Mission 4).
+Turn-based tactical strategy set in Prague during the Swedish siege of 1648. The player commands through Jesuit Father Jiří Plachý and the Železná vigilie — alongside Prague's guildsmen, scholars, and defenders across seven historical engagements: the palace escape of Field Marshal Colloredo (Mission 1), the defense of the Old Town Bridge Tower and Charles Bridge (Mission 2), the night sortie against the Swedish powder yard on Malá Strana (Mission 3), the dawn defense of the Old Town Mills and water tower against an incendiary river barge (Mission 4), the nocturnal optical telegraph and printing-house defense of the Klementinum (Mission 5), the stormy countermine defense of the Horse Gate breach (Mission 6), and the defense of the Baroque Library Hall of the Klementinum against Queen Christina's book plunderers (Mission 7).
 
 ## Language
 
@@ -19,7 +19,7 @@ The rule that unseen upper floors remain veiled in darkness even when the cutawa
 _Avoid_: Black roof, cutaway shroud
 
 **Krytý interiér** (*Enclosed Roofed Interior*):
-Any roofed indoor room or vaulted arcade — including the Grand Priory halls, the garden belvedere vault, the Old Town Bridge Tower passage and windlass chamber, and the powder-yard store and lodge — where rain does not fall and black-powder smoke stagnates.
+Any roofed indoor room, vaulted arcade, or timber-shored tunnel — including the Grand Priory halls, the garden belvedere vault, the Old Town Bridge Tower passage and windlass chamber, the powder-yard store and lodge, the Old Town millhouse, the Klementinum printing shop, the Horse Gate countermine gallery, and the vaulted Klementinum Baroque Library Hall — where rain does not fall and black-powder smoke stagnates.
 _Avoid_: Indoors boolean, roof mask
 
 **Průvanové odvětrávání portálů** (*Through-Draft Portal Venting*):
@@ -180,7 +180,7 @@ The Jesuit college in Prague's Old Town serving as the spiritual and intellectua
 _Avoid_: Avenger, Strategic HQ
 
 **Mise** (*Mission*):
-One playable historical operation of the 1648 campaign (Mise 1: Útěk polního maršála, Mise 2: Mříž, Mise 3: Doutnák, Mise 4: Jez a mlýnice).
+One playable historical operation of the 1648 campaign (Mise 1: Útěk polního maršála, Mise 2: Mříž, Mise 3: Doutnák, Mise 4: Jez a mlýnice, Mise 5: Zvon a čočka, Mise 6: Kontramina, Mise 7: Knihovna věků).
 _Avoid_: Stage, Level, Scenario (in player-facing speech)
 
 **Kronika tažení** (*Campaign Chronicle*):
@@ -287,6 +287,69 @@ Grappling lines thrown from the mill bank by Swedish river sappers to accelerate
 **Octová rouška a obklad** (*Apothecary Vinegar Compress*):
 Klára's medicinal field compress clearing **Zadýmení** and **Otřesený**, restoring four health points, and dispersing black-powder smoke around an adjacent or self-targeted defender.
 
+### Mission 5: Bell and Lens (ADR-0026)
+
+**Mise 5: Zvon a čočka** (*Bell and Lens*):
+The St. Wenceslas Night (28 September 1648) defense of the Jesuit **Klementinum** under active **Barokní šerosvit** led by mathematician Magistr Tadeáš Krumlovský, optician-marksman Eliáš ben David, and printer Barbora Hladíková.
+
+**Parabolické zrcadlo a Optický telegraf** (*Parabolic Mirror & Optical Telegraph*):
+The brass observatory mirror mounted on the second-floor Klementinum platform (`MIRROR_STAND`) whose golden beam must shine uninterrupted across the courtyard light shaft for two Swedish turns (`signalTurns: 0 → 2`) to guide Old Town artillery against the Letná mortar battery while dynamically lighting the open courtyard in Fog of War without penetrating enclosed printing-shop vaults.
+
+**Telegrafované moždíře z Letné** (*Telegraphed Letná Mortars*):
+Two `3×3` artillery impact zones announced whenever the mirror shines at turn end and detonating after the Swedish phase, scorching cover and misaligning the mirror if struck directly.
+
+**Hasící vak s pískem a vápnem** (*Lime-and-Sand Extinguisher Bag*):
+Eliáš ben David's thrown `3×3` quenching satchel (`1 AP`, 3 charges) instantly clearing smoke pots that blind the optical beam and steadying defenders inside the blast zone.
+
+**Klementinský zvon** (*Klementinum Belfry Bell*):
+The observatory bell rope (`BELL_PULL`, `1 AP`) whose peal rallies all defenders out of **Otřesený** and lures Swedish arsonists out of the printing shop into the open courtyard for one turn.
+
+**Závorování tiskárny a Mědirytinové desky** (*Printing-Shop Barricades & Copperplate Salvage*):
+Barbora Hladíková's ground-floor defense bolting closed printing-shop doors against Swedish arsonists (`barricadedDoors`) and evacuating the Prague fortification copperplates (`platesSaved`) from the oak presses (`pressHp: 12`).
+
+### Mission 6: The Countermine (ADR-0027)
+
+**Mise 6: Kontramina** (*The Countermine*):
+The stormy night defense of the Horse Gate breach (*Koňská brána*, New Town) on 25 October 1648 led by New Town militia captain **Hejtman Kryštof z Bukova** (VIP), bell-founder and miner **Ludvík Zvonař**, and Podskalí raftsman scout **Dorota z Podskalí**.
+
+**Zvonová petarda** (*Bronze Bell Petard*):
+A heavy cast-bronze siege demolition charge carried from the retrenchment armory (`BELL_ARMORY`) into the subterranean **Výbuchová komora** (`BREACH_CHAMBER`) to collapse the Swedish mine gallery. Only Hejtman Kryštof carries it without a `−2` movement penalty; if another carrier falls, it drops safely on their tile.
+
+**Podepření klenby** (*Tunnel Shoring Brace*):
+Ludvík Zvonař's subterranean reinforcement action (`1 AP`, once per turn in `y = 0`) that strengthens timber arches and sets back Swedish mining progress (`mineProgress −1`).
+
+**Tenká přepážka** (*Weak Timber Bulkhead*):
+The brittle wooden partition (`WEAK_BULKHEAD`) separating the enclosed Horse Gate mine gallery from the rain-swept outer moat; breaching it with a crowbar, petard, or powder keg vents all trapped subterranean smoke immediately and opens a northern flanking route behind the Swedish miners.
+
+**Vorařská smyčka** (*Raftsman's Rope Loop*):
+Dorota z Podskalí's vertical hoist line at `(9, *, 14)` enabling 1-AP descent and ascent between the bastion watchtower (`P2`), inner retrenchment (`P1`), and mine gallery (`P0`) even when Swedish cuirassiers contest the main staircase.
+
+**Sevřít řady!** (*Close Ranks!*):
+Hejtman Kryštof z Bukova's rallying command (`1 AP`, 2-turn cooldown) clearing **Otřesený** from all Prague defenders within 4 tiles and granting `+10 %` firing accuracy for the turn.
+
+### Mission 7: Library of Ages (ADR-0028)
+
+**Mise 7: Knihovna věků** (*Library of Ages*):
+The All Hallows' Eve (31 October 1648) defense of the monumental two-story **Barokní knihovní sál Klementina** against Queen Christina's Swedish book-plundering detachment, led by young Jesuit historian **Bohuslav Balbín** (VIP), Old Town master bookbinder **Mistr Kašpar Knihař**, and clockmaker's daughter **Veronika z Týna**.
+
+**Královské kodexy a Archivní trezor** (*Royal Codices & South Archive Vault*):
+Three irreplaceable manuscripts — **Kodex vyšehradský**, **Atlas Tychona Braha**, and **Česká zemská kronika** — displayed across the library's oak lecterns that defenders must carry and seal inside the iron-grilled **Jižní archivní trezor** (`[11..12, 0, 23]`) before Swedish looters haul two or more volumes north out the portal (`z <= 4`).
+
+**Velký barokní lustr a Kladka klenby** (*Great Baroque Brass Chandelier & Vault Winch*):
+The monumental multi-tier brass candle-wheel suspended above the central globe aisle (`[11, 0, 13]`) from the `P2` clerestory catwalk winch (`CHANDELIER_WINCH`); severing its chain once per mission drops a devastating `3×3` crushing impact across the central nave without harming royal codices.
+
+**Klerestoriová okna a Průvan sálu** (*Clerestory Windows & Hall Cross-Draft*):
+Tall arched Baroque windows along the `P1` scholars' gallery (`WINDOW_VALVE_W/E`) that defenders can swing open (`1 AP`) to purge stagnating indoor black-powder smoke across the entire library nave.
+
+**Pro slávu jazyka a věd!** (*For the Glory of Tongue and Learning!*):
+Bohuslav Balbín's rallying cry (`1 AP`, 2-turn cooldown) clearing both **Otřesený** and **Zadýmení** from allies within 6 tiles and granting `+10 %` firing accuracy for the turn.
+
+**Šalamounské sloupy a Bílé pergameny s červenou signaturou** (*Solomonic Columns & Crimson-Labeled White Parchment Spines*):
+The signature visual idiom of Prague's *Barokní knihovní sál Klementina*: two-story dark walnut bookcases articulated by alternating smooth fluted and helical twisted Solomonic columns with gilded Corinthian capitals, filled predominantly with white/ivory pigskin and parchment bindings marked by crimson-red Jesuit catalog bands beneath gilded Latin faculty cartouches.
+
+**Klenební výseče a Kosmografická osa** (*Lunetted Fresco Vault & Cosmographic Axis*):
+The curved barrel vault pierced by semicircular arched window lunettes (*výseče*) painted in Jan Hiebel's *Temple of Wisdom* chiaroscuro fresco tradition, arching above the central aisle of Dutch Blaeu & Coronelli globes, Tycho Brahe's gilded armillary orrery, and Jan Klein's twin-dial Jesuit astronomical clocks.
+
 ### Presentation, Visuals & Camera
 
 **Kinematická akční kamera** (*Cinematic Action Cam*):
@@ -302,7 +365,7 @@ Floating minimal Baroque instruments comprising the **Tactical Action Ribbon**, 
 Strict silhouette differentiation across all five martial classes — ranger poles/valet cleavers, wide plumed sniper hats and capes, broad armored cuirassier pauldrons, sectoid censers and back-banners, and Marshal Colloredo's gilded command cuirass and crimson sash — with hats seated physically low across the brow.
 
 **Loutková 2D kostra a kinematika** (*2D Cut-Out Skeletal Rig*):
-Hierarchical 2D canvas skeletal animation (`swedishRig2D.ts` / `swedishCanvasRenderer.ts`) rendering all 18 Prague defender and Swedish troop profiles with analytical 2-bone IK arms, damped cloth/bandolier springs, Colloredo's asymmetric Lützen limp, camera-relative facing flips, and synchronized HUD bust portraits.
+Hierarchical 2D canvas skeletal animation (`swedishRig2D.ts` / `swedishCanvasRenderer.ts`) rendering all 22 Prague defender and Swedish troop profiles with analytical 2-bone IK arms, damped cloth/bandolier springs, Colloredo's asymmetric Lützen limp, camera-relative facing flips, and synchronized HUD bust portraits.
 
 **Pravidlo barev 60-30-10** (*60-30-10 Color Rule*):
 Scene color discipline keeping 60% calm desaturated ground and atmosphere, 30% secondary stone/timber architecture, and reserving 10% saturated royal gold, scarlet crimson, cobalt blue, and torch amber strictly for units, active cover, explosives, and objectives.

@@ -1,7 +1,16 @@
 import fs from "node:fs";
 import path from "node:path";
+import { createInitialGrid, createInitialUnits, createReinforcementUnits } from "../src/core/GridSystem.ts";
+import { createMission2Grid, createMission2Units } from "../src/core/mission2.ts";
+import { createMission3Grid, createMission3Units } from "../src/core/mission3.ts";
+import { createMission4Grid, createMission4Units } from "../src/core/mission4.ts";
+import { createMission5Grid, createMission5Units } from "../src/core/mission5.ts";
+import { createMission6Grid, createMission6Units, createMission6WaveUnits } from "../src/core/mission6.ts";
+import { createMission7Grid, createMission7Units, createMission7WaveUnits } from "../src/core/mission7.ts";
+import { csDoors, csMelee, csUnits, csWeapons } from "../src/i18n/cs-lexicon.ts";
 import { csMessages } from "../src/i18n/cs-messages.ts";
 import { csUiMessages } from "../src/i18n/cs-ui.ts";
+import { unitName } from "../src/i18n/runtime.ts";
 
 const allMessages = { ...csMessages, ...csUiMessages };
 
@@ -88,7 +97,16 @@ for (const kind of meleeKinds) {
   if (!(key in allMessages)) missing.push({ file: "inspectView", key });
 }
 
-const surfaces = ["cobble", "stone_floor", "palace_carpet", "rubble", "scorched_ruin", "water"];
+const surfaces = [
+  "cobble",
+  "stone_floor",
+  "palace_carpet",
+  "rubble",
+  "scorched_ruin",
+  "water",
+  "wood_roof",
+  "wood_dock",
+];
 for (const surface of surfaces) {
   const key = `inspect.surface.${surface}`;
   if (!(key in allMessages)) missing.push({ file: "inspectView", key });
@@ -100,7 +118,7 @@ for (const obs of obstacles) {
   if (!(key in allMessages)) missing.push({ file: "inspectView", key });
 }
 
-const stairs = ["straight_stairs", "spiral_stairs", "ladder"];
+const stairs = ["straight_stairs", "spiral_stairs", "grand_stairs", "ladder"];
 for (const stair of stairs) {
   const key = `inspect.stair.${stair}`;
   if (!(key in allMessages)) missing.push({ file: "inspectView", key });
@@ -118,11 +136,54 @@ for (const d of damageLevels) {
   if (!(key in allMessages)) missing.push({ file: "inspectView", key });
 }
 
+// Verify unit, weapon, melee, and door lexicon coverage across all 7 missions
+const allMissionUnits = [
+  ...createInitialUnits(),
+  ...createReinforcementUnits(),
+  ...createMission2Units(),
+  ...createMission3Units({ oath: { havel: "accept", ondrej: "accept" }, mission1SurvivorId: null }),
+  ...createMission4Units(),
+  ...createMission5Units(),
+  ...createMission6Units(),
+  ...createMission6WaveUnits(createMission6Grid(), []),
+  ...createMission7Units(),
+  ...createMission7WaveUnits(),
+];
+const allMissionGrids = [
+  createInitialGrid(),
+  createMission2Grid(),
+  createMission3Grid(),
+  createMission4Grid(),
+  createMission5Grid(),
+  createMission6Grid(),
+  createMission7Grid(),
+];
 
+const missingLexicon: string[] = [];
+for (const u of allMissionUnits) {
+  const resolved = unitName(u.id, "nom");
+  if (resolved === u.id || !(u.id in csUnits) && resolved === u.id) {
+    missingLexicon.push(`unit:${u.id}`);
+  }
+  if (!(u.weapon.id in csWeapons)) {
+    missingLexicon.push(`weapon:${u.weapon.id} (on ${u.id})`);
+  }
+  if (u.meleeWeapon && !(u.meleeWeapon.id in csMelee)) {
+    missingLexicon.push(`melee:${u.meleeWeapon.id} (on ${u.id})`);
+  }
+}
+for (const g of allMissionGrids) {
+  for (const d of g.getAllDoors()) {
+    if (!(d.id in csDoors)) {
+      missingLexicon.push(`door:${d.id}`);
+    }
+  }
+}
 
-if (missing.length > 0) {
-  console.error("Missing translation keys found:", missing);
+if (missing.length > 0 || missingLexicon.length > 0) {
+  if (missing.length > 0) console.error("Missing translation keys found:", missing);
+  if (missingLexicon.length > 0) console.error("Missing lexicon entries found:", [...new Set(missingLexicon)]);
   process.exit(1);
 } else {
-  console.log("All static translation keys exist in locale pack!");
+  console.log("All static translation keys and all 7 mission lexicon entries exist in locale pack!");
 }

@@ -8,6 +8,7 @@
 import { Line } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import {
+  BookOpen,
   Cloud,
   Eye,
   Flame,
@@ -29,6 +30,7 @@ import {
   isUnitFighting,
 } from "../../core/CombatSystem";
 import { bestTileCover, sameCoord } from "../../core/GridSystem";
+import { codexDisplayName } from "../../core/mission7";
 import { higherFloorUnitIgnoresClicks } from "../../core/inspectClick";
 import type { UnitData } from "../../core/types";
 import {
@@ -42,7 +44,7 @@ import { UnitVisual2D } from "./UnitVisual2D";
 import { facingForward, FACING_YAW } from "./diegeticLights";
 import { MatchcordCoal } from "./MatchcordCoal";
 import { WorldHtml } from "./WorldHtml";
-import { FLOOR_HEIGHT, gridToWorld } from "./worldCoords";
+import { getFloorElevation, gridToWorld } from "./worldCoords";
 
 const UnitVisual3D = lazy(() =>
   import("./UnitVisual3D").then((m) => ({ default: m.UnitVisual3D })),
@@ -81,6 +83,16 @@ export function UnitActor({ unit }: UnitActorProps) {
   const handleUnitRightClick = useGameStore((s) => s.handleUnitRightClick);
   const previewEnemyMeleeHover = useGameStore((s) => s.previewEnemyMeleeHover);
   const completeUnitMovement = useGameStore((s) => s.completeUnitMovement);
+  const m7 = useGameStore((s) => s.m7);
+  const carriedCodex = useMemo(
+    () =>
+      m7?.codices.find(
+        (c) =>
+          (c.status === "carried_player" || c.status === "carried_enemy") &&
+          c.carrierId === unit.id,
+      ) ?? null,
+    [m7, unit.id],
+  );
 
   const [, setLossTick] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
@@ -719,7 +731,7 @@ export function UnitActor({ unit }: UnitActorProps) {
         <Line
           points={[
             [0, 0, 0],
-            [0, -(unit.pos.y - activeFloor) * FLOOR_HEIGHT, 0],
+            [0, -(getFloorElevation(unit.pos.y) - getFloorElevation(activeFloor)), 0],
           ]}
           color="#94a3b8"
           dashed
@@ -838,6 +850,36 @@ export function UnitActor({ unit }: UnitActorProps) {
             />
           </Suspense>
         )}
+        {/* Carried Royal Codex 3D gilded velvet tome (Mission 7) */}
+        {carriedCodex && unit.alive && (
+          <group position={[-0.28, 0.88, 0.16]} rotation={[0.25, 0.2, -0.35]}>
+            <mesh castShadow>
+              <boxGeometry args={[0.26, 0.34, 0.09]} />
+              <meshStandardMaterial
+                color="#7f1d1d"
+                roughness={0.42}
+                metalness={0.2}
+              />
+            </mesh>
+            <mesh position={[0.01, 0, 0]} castShadow>
+              <boxGeometry args={[0.24, 0.31, 0.075]} />
+              <meshStandardMaterial
+                color="#fef3c7"
+                roughness={0.55}
+              />
+            </mesh>
+            <mesh position={[0, 0, 0.048]} castShadow>
+              <boxGeometry args={[0.16, 0.22, 0.012]} />
+              <meshStandardMaterial
+                color="#facc15"
+                emissive="#d97706"
+                emissiveIntensity={0.55}
+                roughness={0.22}
+                metalness={0.85}
+              />
+            </mesh>
+          </group>
+        )}
       </group>
 
       {/* Nekolizní 3D Overhead Flag (<WorldHtml anchor="bottom">) — nikdy nepřekrývá siluetu postavy */}
@@ -899,6 +941,20 @@ export function UnitActor({ unit }: UnitActorProps) {
                 {(unit.detainedTurns ?? 0) >= 2 || isCapturingAnim
                   ? text("ui.loss.captured", undefined, locale)
                   : text("ui.loss.detained", { progress: unit.detainedTurns ?? 1 }, locale)}
+              </div>
+            )}
+
+            {/* Odznak neseného královského kodexu (Mise 7: Knihovna věků) */}
+            {carriedCodex && !activeCombatLoss && (
+              <div
+                className={`flex items-center gap-1 text-[8.5px] font-cinzel font-black px-1.5 py-0.5 rounded uppercase tracking-wider shadow-md whitespace-nowrap border ${
+                  isPlayer
+                    ? "bg-amber-950/95 text-amber-200 border-amber-400 shadow-[0_0_8px_rgba(250,204,21,0.45)]"
+                    : "bg-red-700/95 text-amber-100 border-amber-300 animate-pulse shadow-[0_0_10px_rgba(239,68,68,0.75)]"
+                }`}
+              >
+                <BookOpen className="w-2.5 h-2.5 text-amber-300 shrink-0" />
+                <span>{codexDisplayName(carriedCodex.id)}</span>
               </div>
             )}
 

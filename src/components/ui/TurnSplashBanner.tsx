@@ -74,17 +74,33 @@ export function TurnSplashBanner() {
           }`}
         >
           {text(
-            scenario === "mission3"
+            scenario === "mission7"
               ? isPlayer
-                ? "ui.splash.m3.player"
-                : "ui.splash.m3.enemy"
-              : scenario === "mission2"
+                ? "ui.splash.m7.player"
+                : "ui.splash.m7.enemy"
+              : scenario === "mission6"
                 ? isPlayer
-                  ? "ui.splash.m2.player"
-                  : "ui.splash.m2.enemy"
-                : isPlayer
-                  ? "ui.splash.player"
-                  : "ui.splash.enemy",
+                  ? "ui.splash.m6.player"
+                  : "ui.splash.m6.enemy"
+                : scenario === "mission5"
+                  ? isPlayer
+                    ? "ui.splash.m5.player"
+                    : "ui.splash.m5.enemy"
+                  : scenario === "mission4"
+                    ? isPlayer
+                      ? "ui.splash.m4.player"
+                      : "ui.splash.m4.enemy"
+                    : scenario === "mission3"
+                      ? isPlayer
+                        ? "ui.splash.m3.player"
+                        : "ui.splash.m3.enemy"
+                      : scenario === "mission2"
+                        ? isPlayer
+                          ? "ui.splash.m2.player"
+                          : "ui.splash.m2.enemy"
+                        : isPlayer
+                          ? "ui.splash.player"
+                          : "ui.splash.enemy",
             undefined,
             locale,
           )}
@@ -94,23 +110,39 @@ export function TurnSplashBanner() {
 
         <p className="font-literata italic text-xs text-amber-200/90 tracking-wide text-center px-4">
           {text(
-            scenario === "mission3"
+            scenario === "mission7"
               ? isPlayer
-                ? "ui.splash.m3.player.body"
-                : "ui.splash.m3.enemy.body"
-              : scenario === "mission2"
+                ? "ui.splash.m7.player.body"
+                : "ui.splash.m7.enemy.body"
+              : scenario === "mission6"
                 ? isPlayer
-                  ? "ui.splash.m2.player.body"
-                  : "ui.splash.m2.enemy.body"
-                : isPlayer
-                ? round === 3
-                  ? "ui.splash.player.r3"
-                  : round === 4
-                    ? "ui.splash.player.r4"
-                    : round >= 5
-                      ? "ui.splash.player.r5"
-                      : "ui.splash.player.escort"
-                : "ui.splash.enemy.body",
+                  ? "ui.splash.m6.player.body"
+                  : "ui.splash.m6.enemy.body"
+                : scenario === "mission5"
+                  ? isPlayer
+                    ? "ui.splash.m5.player.body"
+                    : "ui.splash.m5.enemy.body"
+                  : scenario === "mission4"
+                    ? isPlayer
+                      ? "ui.splash.m4.player.body"
+                      : "ui.splash.m4.enemy.body"
+                    : scenario === "mission3"
+                      ? isPlayer
+                        ? "ui.splash.m3.player.body"
+                        : "ui.splash.m3.enemy.body"
+                      : scenario === "mission2"
+                        ? isPlayer
+                          ? "ui.splash.m2.player.body"
+                          : "ui.splash.m2.enemy.body"
+                        : isPlayer
+                          ? round === 3
+                            ? "ui.splash.player.r3"
+                            : round === 4
+                              ? "ui.splash.player.r4"
+                              : round >= 5
+                                ? "ui.splash.player.r5"
+                                : "ui.splash.player.escort"
+                          : "ui.splash.enemy.body",
             undefined,
             locale,
           )}

@@ -19,7 +19,11 @@ import * as THREE from "three";
 import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import { useGameStore } from "../../store/useGameStore";
 import { getBaroqueTextureSet } from "./baroqueMaterials";
-import { MISSION1_MOON_POSITION, MISSION2_SUN_POSITION } from "./diegeticLights";
+import {
+  MISSION1_MOON_POSITION,
+  MISSION2_SUN_POSITION,
+  MISSION4_SUN_POSITION,
+} from "./diegeticLights";
 import {
   buildCityInstancePlan,
   buildPragueHouses,
@@ -33,6 +37,10 @@ import {
   getMissionRowSpecs,
   MISSION2_BOARD_BOUNDS,
   MISSION3_BOARD_BOUNDS,
+  MISSION4_BOARD_BOUNDS,
+  MISSION5_BOARD_BOUNDS,
+  MISSION6_BOARD_BOUNDS,
+  MISSION7_BOARD_BOUNDS,
   mulberry32,
   STANDARD_BOARD_BOUNDS,
   type DetailTransform,
@@ -45,7 +53,7 @@ const NO_RAYCAST = () => null;
 const BX = 19.2;
 const BZ = 22.4;
 
-type Mission = "mission1" | "mission2" | "mission3";
+type Mission = "mission1" | "mission2" | "mission3" | "mission4" | "mission5" | "mission6" | "mission7";
 
 // ---------------------------------------------------------------------------
 // Sky dome
@@ -94,13 +102,14 @@ function SkyDome({ mission, weather }: { mission: Mission; weather: string }) {
   useLayoutEffect(() => {
     const rain = weather === "rain";
     const fog = weather === "fog";
-    if (mission === "mission2") {
+    if (mission === "mission2" || mission === "mission4") {
       // Hazy Vltava dawn: slate zenith, warm haze over the Old Town in the east
+      const sunPos = mission === "mission4" ? MISSION4_SUN_POSITION : MISSION2_SUN_POSITION;
       uniforms.topColor.value.set(fog ? "#4b5562" : rain ? "#34465a" : "#3f6488");
       uniforms.horizonColor.value.set(fog ? "#5f6872" : rain ? "#56606a" : "#8c8a84");
       uniforms.groundColor.value.set("#2b333c");
       uniforms.glowColor.value.set("#f2c58a");
-      uniforms.glowDir.value.set(...MISSION2_SUN_POSITION).setY(9).normalize();
+      uniforms.glowDir.value.set(...sunPos).setY(9).normalize();
       uniforms.glowStrength.value = fog ? 0.25 : rain ? 0.55 : 1.0;
     } else {
       // Moonlit Malá Strana night
@@ -1418,17 +1427,375 @@ function Mission3Surroundings() {
   );
 }
 
+function Mission4Surroundings() {
+  const houses = useMemo(
+    () =>
+      buildPragueHouses(
+        getMissionRowSpecs("mission4"),
+        false,
+        1208,
+        MISSION4_BOARD_BOUNDS,
+      ),
+    [],
+  );
+  const water = "#15465d";
+  return (
+    <group>
+      {/* Vltava continuing north, south and west beyond the Mission 4 millrace (x: 2..9 => wx: -16.0..-3.2, z: 6..20 => wz: -12.8..11.2) */}
+      <WaterRect x0={-57} x1={-3.2} z0={-95} z1={-12.8} color={water} />
+      <WaterRect x0={-57} x1={-3.2} z0={11.2} z1={95} color={water} />
+      <WaterRect x0={-57} x1={-16.0} z0={-12.8} z1={11.2} color={water} />
+
+      {/* Old Town embankment off-board north/south (aligned to x = -3.2) & Malá Strana quay west */}
+      <mesh position={[-3.2, -0.1, -53.9]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.56, 0.4, 82.2]} />
+        <meshStandardMaterial color="#5e5345" roughness={0.9} />
+      </mesh>
+      <mesh position={[-3.2, -0.1, 53.1]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[0.56, 0.4, 83.8]} />
+        <meshStandardMaterial color="#5e5345" roughness={0.9} />
+      </mesh>
+      <mesh position={[-57.5, -0.1, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[1, 0.6, 190]} />
+        <meshStandardMaterial color="#4f483f" roughness={0.9} />
+      </mesh>
+
+      {/* Subtle timber weir log-dam stretching across Vltava south-west of the millrace */}
+      <mesh position={[-36.5, -0.16, 14.5]} rotation={[0, 0.14, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[42, 0.34, 1.1]} />
+        <meshStandardMaterial color="#4a3322" roughness={0.9} />
+      </mesh>
+
+      <HouseRows houses={houses} night={false} seed={1208} />
+
+      {/* Horizon landmarks: Prague Castle & Petřín west, Týn & Old Town Hall east */}
+      <PragueCastle pos={[-86, -1, -24]} rotY={Math.PI / 2} night={false} />
+      <Hill pos={[-84, -1, 34]} r={30} h={16} color="#3a443c" />
+      <TynChurch pos={[62, 0, -4]} rotY={-Math.PI / 2} night={false} />
+      <OldTownHallTower pos={[52, 0, -18]} night={false} />
+    </group>
+  );
+}
+
+function Mission5Surroundings() {
+  const houses = useMemo(
+    () =>
+      buildPragueHouses(
+        getMissionRowSpecs("mission5"),
+        true,
+        2809,
+        MISSION5_BOARD_BOUNDS,
+      ),
+    [],
+  );
+
+  return (
+    <group>
+      {/* Distant Vltava river bend north between Staré Město and Letná plain */}
+      <WaterRect x0={-95} x1={95} z0={-62} z1={-34} color="#0c283a" />
+
+      {/* Old Town nocturnal surrounding blocks */}
+      <HouseRows houses={houses} night seed={2809} />
+
+      {/* Letná ridge to the north holding the Swedish siege mortar battery */}
+      <Hill pos={[0, -1, -86]} r={38} h={17} color="#171e26" />
+      <Hill pos={[-32, -1, -82]} r={26} h={14} color="#151b23" />
+      <Hill pos={[30, -1, -84]} r={28} h={15} color="#151b23" />
+      {/* Distant Swedish mortar battery ember braziers on the Letná crest */}
+      {[-8, 0, 8].map((lx, idx) => (
+        <mesh key={idx} position={[lx, 12.2, -74]} raycast={NO_RAYCAST}>
+          <sphereGeometry args={[0.65, 8, 8]} />
+          <meshBasicMaterial color={idx === 1 ? "#fb923c" : "#ea580c"} />
+        </mesh>
+      ))}
+
+      {/* Horizon landmarks: Prague Castle northwest, Týn & Old Town Hall east */}
+      <PragueCastle pos={[-66, -1, -56]} rotY={0.48} night />
+      <TynChurch pos={[58, 0, 4]} rotY={-Math.PI / 2} night />
+      <OldTownHallTower pos={[48, 0, -10]} night />
+    </group>
+  );
+}
+
+function Mission6Surroundings() {
+  const houses = useMemo(
+    () =>
+      buildPragueHouses(
+        getMissionRowSpecs("mission6"),
+        true,
+        2510,
+        MISSION6_BOARD_BOUNDS,
+      ),
+    [],
+  );
+
+  return (
+    <group>
+      {/* New Town (Nové Město) nocturnal burgher blocks west & south behind the Horse Gate retrenchment */}
+      <HouseRows houses={houses} night seed={2510} />
+
+      {/* New Town medieval city curtain wall continuing north & south from the Horse Gate rampart */}
+      <mesh position={[9.2, 2.2, -32.0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[2.2, 5.2, 42.0]} />
+        <meshStandardMaterial color="#3c3732" roughness={0.92} />
+      </mesh>
+      <mesh position={[9.2, 2.2, 30.5]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[2.2, 5.2, 40.0]} />
+        <meshStandardMaterial color="#3c3732" roughness={0.92} />
+      </mesh>
+
+      {/* Outer eastern Swedish siege earthworks, gabion parallels & muddy trench berms beyond x = 11.2 */}
+      {[18.5, 27.5, 36.5].map((ex, idx) => (
+        <mesh
+          key={`m6-parallel-${idx}`}
+          position={[ex, 0.55 + idx * 0.15, -2.0]}
+          rotation={[0, idx * 0.04, 0]}
+          raycast={NO_RAYCAST}
+        >
+          <boxGeometry args={[2.4, 1.4, 48.0]} />
+          <meshStandardMaterial color="#2a241f" roughness={0.96} />
+        </mesh>
+      ))}
+
+      {/* Distant Swedish siege camp braziers & battery embers along the Vinohrady / Žižkov eastern slope */}
+      <Hill pos={[68, -1, -8]} r={36} h={16} color="#141820" />
+      <Hill pos={[64, -1, 30]} r={28} h={13} color="#12161d" />
+      {[
+        [24, 1.4, -14],
+        [28, 1.5, 2],
+        [25, 1.4, 12],
+        [44, 4.2, -6],
+        [48, 5.0, 8],
+      ].map(([fx, fy, fz], idx) => (
+        <mesh key={`m6-camp-${idx}`} position={[fx, fy, fz]} raycast={NO_RAYCAST}>
+          <sphereGeometry args={[0.55, 8, 8]} />
+          <meshBasicMaterial color={idx % 2 === 0 ? "#fb923c" : "#ea580c"} />
+        </mesh>
+      ))}
+
+      {/* Horizon landmarks: Prague Castle far northwest, Týn spires west-northwest over Old Town */}
+      <PragueCastle pos={[-78, -1, -64]} rotY={0.52} night />
+      <TynChurch pos={[-46, 0, -48]} rotY={0.35} night />
+    </group>
+  );
+}
+
+/**
+ * Klementinum Astronomical Tower (*Astronomická věž*, 68 m): cream Baroque stucco shaft,
+ * stone stringcourses, octagonal observatory lantern, copper cupola, and silhouetted gilded
+ * Atlas statue bearing the celestial sphere.
+ */
+function KlementinumAstronomicalTower({
+  pos,
+  night = true,
+}: {
+  pos: [number, number, number];
+  night?: boolean;
+}) {
+  const stucco = night ? "#62584c" : "#d8ccb8";
+  const trim = night ? "#4a4239" : "#b8aa94";
+  const copper = night ? "#22413a" : "#3a7264";
+  const gold = "#d4a73f";
+  const glow = night ? "#fbbf24" : "#fde68a";
+  return (
+    <group position={pos}>
+      {/* Rusticated Lower Tower Base */}
+      <mesh position={[0, 4.5, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[6.4, 9.0, 6.4]} />
+        <meshStandardMaterial color={trim} roughness={0.9} />
+      </mesh>
+      {/* Tall Cream Baroque Stucco Observatory Shaft */}
+      <mesh position={[0, 15.5, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[5.8, 13.4, 5.8]} />
+        <meshStandardMaterial color={stucco} roughness={0.84} />
+      </mesh>
+      {/* Stone Stringcourses & Upper Observatory Gallery Cornice */}
+      {[9.1, 15.6, 22.1].map((cy, idx) => (
+        <mesh key={idx} position={[0, cy, 0]} raycast={NO_RAYCAST}>
+          <boxGeometry args={[6.5, 0.52, 6.5]} />
+          <meshStandardMaterial color={trim} roughness={0.86} />
+        </mesh>
+      ))}
+      {/* Warm Illuminated Observatory Meridian Slit & Arched Windows */}
+      {[12.4, 18.6].map((wy, wi) =>
+        [
+          [0, wy, 2.94],
+          [0, wy, -2.94],
+          [2.94, wy, 0],
+          [-2.94, wy, 0],
+        ].map(([wx, y, wz], si) => (
+          <mesh key={`aw-${wi}-${si}`} position={[wx, y, wz]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[si >= 2 ? 0.12 : 1.0, 2.1, si >= 2 ? 1.0 : 0.12]} />
+            <meshBasicMaterial color={glow} />
+          </mesh>
+        )),
+      )}
+      {/* Octagonal Upper Viewing Lantern & Copper-Green Baroque Onion Dome */}
+      <mesh position={[0, 24.4, 0]} raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[2.3, 2.55, 3.8, 8]} />
+        <meshStandardMaterial color={stucco} roughness={0.82} />
+      </mesh>
+      <mesh position={[0, 27.6, 0]} raycast={NO_RAYCAST}>
+        <sphereGeometry args={[2.45, 12, 10]} />
+        <meshStandardMaterial color={copper} roughness={0.55} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, 30.1, 0]} raycast={NO_RAYCAST}>
+        <coneGeometry args={[1.35, 3.2, 8]} />
+        <meshStandardMaterial color={copper} roughness={0.55} metalness={0.35} />
+      </mesh>
+      {/* Silhouetted Gilded Statue of Atlas Bearing the Celestial Globe */}
+      <mesh position={[0, 32.15, 0]} raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[0.24, 0.34, 1.35, 8]} />
+        <meshStandardMaterial color={gold} roughness={0.32} metalness={0.82} />
+      </mesh>
+      <mesh position={[0, 33.45, 0]} raycast={NO_RAYCAST}>
+        <sphereGeometry args={[0.78, 12, 10]} />
+        <meshStandardMaterial
+          color={gold}
+          emissive="#854d0e"
+          emissiveIntensity={0.28}
+          roughness={0.26}
+          metalness={0.86}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/**
+ * Church of St. Salvator (*Kostel sv. Salvátora*, Carlo Lurago, 1578–1640s):
+ * Early Baroque Jesuit facade, copper-green crossing dome with lantern, and twin spires
+ * overlooking Charles Bridge west of the Klementinum Library Hall.
+ */
+function StSalvatorChurch({
+  pos,
+  rotY = 0,
+  night = true,
+}: {
+  pos: [number, number, number];
+  rotY?: number;
+  night?: boolean;
+}) {
+  const stucco = night ? "#5d5347" : "#d4c7b3";
+  const roof = night ? "#4a2721" : "#8b4538";
+  const copper = night ? "#23443c" : "#3a7264";
+  const gold = "#d4a73f";
+  return (
+    <group position={pos} rotation={[0, rotY, 0]}>
+      {/* Baroque Nave & Transept Mass */}
+      <mesh position={[0, 5.5, 0]} raycast={NO_RAYCAST}>
+        <boxGeometry args={[11.2, 11.0, 19.5]} />
+        <meshStandardMaterial color={stucco} roughness={0.88} />
+      </mesh>
+      <mesh position={[0, 12.6, 0]} rotation={[0, Math.PI / 4, 0]} raycast={NO_RAYCAST}>
+        <coneGeometry args={[7.8, 3.6, 4]} />
+        <meshStandardMaterial color={roof} roughness={0.9} />
+      </mesh>
+      {/* Crossing Drum, Copper-Green Baroque Dome & Cupola Lantern */}
+      <mesh position={[0, 12.2, 2.4]} raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[3.9, 4.1, 3.4, 12]} />
+        <meshStandardMaterial color={stucco} roughness={0.85} />
+      </mesh>
+      <mesh position={[0, 15.2, 2.4]} raycast={NO_RAYCAST}>
+        <sphereGeometry args={[3.9, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+        <meshStandardMaterial color={copper} roughness={0.55} metalness={0.35} />
+      </mesh>
+      <mesh position={[0, 19.3, 2.4]} raycast={NO_RAYCAST}>
+        <cylinderGeometry args={[0.95, 1.05, 2.1, 8]} />
+        <meshStandardMaterial color={stucco} roughness={0.84} />
+      </mesh>
+      <mesh position={[0, 21.1, 2.4]} raycast={NO_RAYCAST}>
+        <coneGeometry args={[1.05, 2.2, 8]} />
+        <meshStandardMaterial color={copper} roughness={0.52} metalness={0.38} />
+      </mesh>
+      <mesh position={[0, 22.6, 2.4]} raycast={NO_RAYCAST}>
+        <sphereGeometry args={[0.32, 8, 8]} />
+        <meshStandardMaterial color={gold} roughness={0.3} metalness={0.85} />
+      </mesh>
+      {/* Twin West Facade Baroque Spires */}
+      {[-3.6, 3.6].map((tx, idx) => (
+        <group key={idx} position={[tx, 0, -8.8]}>
+          <mesh position={[0, 10.5, 0]} raycast={NO_RAYCAST}>
+            <boxGeometry args={[2.6, 21.0, 2.6]} />
+            <meshStandardMaterial color={stucco} roughness={0.86} />
+          </mesh>
+          <mesh position={[0, 22.4, 0]} raycast={NO_RAYCAST}>
+            <coneGeometry args={[1.6, 4.2, 8]} />
+            <meshStandardMaterial color={copper} roughness={0.55} metalness={0.35} />
+          </mesh>
+          <mesh position={[0, 24.8, 0]} raycast={NO_RAYCAST}>
+            <sphereGeometry args={[0.28, 8, 8]} />
+            <meshStandardMaterial color={gold} roughness={0.3} metalness={0.85} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  );
+}
+
+function Mission7Surroundings() {
+  const houses = useMemo(
+    () =>
+      buildPragueHouses(
+        getMissionRowSpecs("mission7"),
+        true,
+        3110,
+        MISSION7_BOARD_BOUNDS,
+      ),
+    [],
+  );
+
+  return (
+    <group>
+      {/* Distant Vltava river bend west-northwest between Klementinum and Malá Strana */}
+      <WaterRect x0={-95} x1={-34} z0={-85} z1={85} color="#0c283a" />
+
+      {/* Old Town collegiate & burgher blocks framing the Klementinum Baroque Library */}
+      <HouseRows houses={houses} night seed={3110} />
+
+      {/* Iconic Immediate Klementinum Complex Landmarks (strictly outside MISSION7_BOARD_BOUNDS) */}
+      <KlementinumAstronomicalTower pos={[26.5, 0, 25.0]} night />
+      <StSalvatorChurch pos={[-27.5, 0, 15.5]} rotY={Math.PI * 0.5} night />
+
+      {/* Horizon landmarks: Prague Castle across the Vltava west, Týn & Old Town Hall east */}
+      <PragueCastle pos={[-76, -1, -44]} rotY={0.55} night />
+      <TynChurch pos={[64, 0, 2]} rotY={-Math.PI / 2} night />
+      <OldTownHallTower pos={[52, 0, -12]} night />
+    </group>
+  );
+}
+
 export function PragueSurroundings() {
   const scenario = useGameStore((s) => s.scenario);
   const weather = useGameStore((s) => s.weather);
   const mission: Mission =
-    scenario === "mission2" ? "mission2" : scenario === "mission3" ? "mission3" : "mission1";
+    scenario === "mission7"
+      ? "mission7"
+      : scenario === "mission6"
+        ? "mission6"
+        : scenario === "mission5"
+          ? "mission5"
+          : scenario === "mission4"
+            ? "mission4"
+            : scenario === "mission2"
+              ? "mission2"
+              : scenario === "mission3"
+                ? "mission3"
+                : "mission1";
 
   return (
     <group>
       <SkyDome mission={mission} weather={weather} />
-      <StarField visible={mission !== "mission2" && weather === "clear"} />
-      {mission === "mission2" ? (
+      <StarField visible={mission !== "mission2" && mission !== "mission4" && weather === "clear"} />
+      {mission === "mission7" ? (
+        <Mission7Surroundings />
+      ) : mission === "mission6" ? (
+        <Mission6Surroundings />
+      ) : mission === "mission5" ? (
+        <Mission5Surroundings />
+      ) : mission === "mission4" ? (
+        <Mission4Surroundings />
+      ) : mission === "mission2" ? (
         <Mission2Surroundings />
       ) : mission === "mission3" ? (
         <Mission3Surroundings />

@@ -22,6 +22,8 @@ import { useGameStore } from "../../store/useGameStore";
 import { useIsCinematicHudHidden } from "./hudUtils";
 import { useDraggableHud } from "./useDraggableHud";
 import type { Mission3Clock } from "../../core/mission3";
+import { getBargeTurnsToImpact } from "../../core/mission4";
+import { countMission7Codices, M7_SECURED_TARGET } from "../../core/mission7";
 
 function mission3SparkPhrase(
   clock: Mission3Clock,
@@ -46,6 +48,10 @@ export function MissionStatusChip() {
   const scenario = useGameStore((s) => s.scenario);
   const m2 = useGameStore((s) => s.m2);
   const m3 = useGameStore((s) => s.m3);
+  const m4 = useGameStore((s) => s.m4);
+  const m5 = useGameStore((s) => s.m5);
+  const m6 = useGameStore((s) => s.m6);
+  const m7 = useGameStore((s) => s.m7);
 
   const [collapsed, setCollapsed] = useState(false);
   const { dragStyle, onPointerDown, hasMoved, resetOffset } = useDraggableHud();
@@ -119,7 +125,342 @@ export function MissionStatusChip() {
 
       {!collapsed && (
         <div className="flex items-center gap-2 text-[11px] text-amber-100/90 whitespace-nowrap tabular-nums pl-2 border-l border-amber-900/70">
-          {scenario === "mission3" && m3 ? (
+          {scenario === "mission7" && m7 ? (
+            <>
+              {(() => {
+                const counts = countMission7Codices(m7);
+                const activeCarriers = m7.codices
+                  .filter(
+                    (c) =>
+                      (c.status === "carried_player" || c.status === "carried_enemy") &&
+                      c.carrierId,
+                  )
+                  .map((c) => units.find((u) => u.id === c.carrierId))
+                  .filter((u): u is NonNullable<typeof u> => Boolean(u));
+                const enemyCarrier = activeCarriers.find((u) => u.faction === "enemy");
+                const playerCarrier = activeCarriers.find((u) => u.faction === "player");
+                const windowsVented = m7.westWindowOpen || m7.eastWindowOpen;
+
+                return (
+                  <>
+                    <span
+                      className={`font-cinzel font-black ${
+                        counts.secured >= M7_SECURED_TARGET
+                          ? "text-emerald-300"
+                          : "text-amber-200"
+                      }`}
+                    >
+                      {text(
+                        "ui.mission.m7.codices",
+                        { progress: counts.secured, required: M7_SECURED_TARGET },
+                        locale,
+                      )}
+                    </span>
+                    <span className="text-amber-500/60" aria-hidden="true">
+                      ·
+                    </span>
+                    <span
+                      className={`font-cinzel font-bold ${
+                        counts.stolen > 0 ? "text-rose-400 animate-pulse" : "text-slate-300"
+                      }`}
+                    >
+                      {text("ui.mission.m7.stolen", { count: counts.stolen }, locale)}
+                    </span>
+                    {enemyCarrier ? (
+                      <>
+                        <span className="text-amber-500/60" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-cinzel font-black text-rose-400 animate-pulse">
+                          {text("ui.mission.m7.looterAlert", undefined, locale)}
+                        </span>
+                      </>
+                    ) : playerCarrier ? (
+                      <>
+                        <span className="text-amber-500/60" aria-hidden="true">
+                          ·
+                        </span>
+                        <span className="font-cinzel font-bold text-amber-300">
+                          {text(
+                            "ui.mission.m7.carried",
+                            { names: playerCarrier.shortName ?? playerCarrier.name },
+                            locale,
+                          )}
+                        </span>
+                      </>
+                    ) : null}
+                    <span className="text-amber-500/60" aria-hidden="true">
+                      ·
+                    </span>
+                    <span
+                      className={
+                        m7.chandelierDropped
+                          ? "font-literata text-slate-300"
+                          : "font-literata text-amber-200"
+                      }
+                    >
+                      {text(
+                        m7.chandelierDropped
+                          ? "ui.mission.m7.chandelierDropped"
+                          : "ui.mission.m7.chandelierReady",
+                        undefined,
+                        locale,
+                      )}
+                    </span>
+                    <span className="text-amber-500/60" aria-hidden="true">
+                      ·
+                    </span>
+                    <span
+                      className={
+                        windowsVented
+                          ? "font-literata text-emerald-300 font-bold"
+                          : "font-literata text-amber-200/85"
+                      }
+                    >
+                      {text(
+                        windowsVented
+                          ? "ui.mission.m7.windowsVented"
+                          : "ui.mission.m7.windowsClosed",
+                        undefined,
+                        locale,
+                      )}
+                    </span>
+                  </>
+                );
+              })()}
+            </>
+          ) : scenario === "mission6" && m6 ? (
+            <>
+              <span
+                className={`font-cinzel font-black ${
+                  m6.counterMineDetonated
+                    ? "text-emerald-300"
+                    : m6.mineProgress >= m6.mineLimit - 1
+                      ? "text-rose-400 animate-pulse"
+                      : "text-amber-200"
+                }`}
+              >
+                {text(
+                  "ui.mission.m6.mine",
+                  { progress: m6.mineProgress, required: m6.mineLimit },
+                  locale,
+                )}
+              </span>
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              {(() => {
+                if (m6.counterMineDetonated) {
+                  return (
+                    <span className="font-cinzel font-black text-emerald-300">
+                      {text("ui.mission.m6.detonated", undefined, locale)}
+                    </span>
+                  );
+                }
+                if (m6.petardArmed) {
+                  return (
+                    <span className="font-cinzel font-black text-rose-400 animate-pulse">
+                      {text("ui.mission.m6.petardArmed", undefined, locale)}
+                    </span>
+                  );
+                }
+                if (m6.petardPlanted) {
+                  return (
+                    <span className="font-cinzel font-bold text-amber-300">
+                      {text(
+                        "ui.mission.m6.petardPlanted",
+                        { progress: m6.petardFuseProgress },
+                        locale,
+                      )}
+                    </span>
+                  );
+                }
+                if (m6.petardCarrierId) {
+                  const carrier = units.find((u) => u.id === m6.petardCarrierId);
+                  const parts = (carrier?.name ?? "").split(" ");
+                  const shortName =
+                    parts[0] === "Hejtman" && parts[1] ? parts[1] : (parts[0] ?? "");
+                  return (
+                    <span className="font-cinzel font-bold text-amber-200">
+                      {text("ui.mission.m6.petardCarried", { names: shortName }, locale)}
+                    </span>
+                  );
+                }
+                return (
+                  <span className="font-literata text-slate-300">
+                    {text("ui.mission.m6.petardGround", undefined, locale)}
+                  </span>
+                );
+              })()}
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={
+                  m6.bulkheadBreached
+                    ? "font-literata text-emerald-300 font-bold"
+                    : "font-literata text-amber-200/85"
+                }
+              >
+                {text(
+                  m6.bulkheadBreached ? "ui.mission.m6.vented" : "ui.mission.m6.sealed",
+                  undefined,
+                  locale,
+                )}
+              </span>
+            </>
+          ) : scenario === "mission5" && m5 ? (
+            <>
+              <span
+                className={`font-cinzel font-black ${
+                  m5.signalTurns >= 1 ? "text-amber-300" : "text-amber-200"
+                }`}
+              >
+                {text("ui.mission.m5.signal", { progress: m5.signalTurns }, locale)}
+              </span>
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={
+                  m5.mirrorLit && m5.beamBlockedBySmoke
+                    ? "font-cinzel font-black text-rose-400 animate-pulse"
+                    : m5.mirrorLit
+                      ? "font-cinzel font-bold text-amber-300"
+                      : "font-literata text-slate-300"
+                }
+              >
+                {text(
+                  m5.mirrorLit && m5.beamBlockedBySmoke
+                    ? "ui.mission.m5.beamBlocked"
+                    : m5.mirrorLit
+                      ? "ui.mission.m5.mirrorLit"
+                      : "ui.mission.m5.mirrorDark",
+                  undefined,
+                  locale,
+                )}
+              </span>
+              {m5.telegraphedMortars.length > 0 && (
+                <>
+                  <span className="text-amber-500/60" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="font-cinzel font-black text-rose-400 animate-pulse">
+                    {text("ui.mission.m5.mortars", { count: m5.telegraphedMortars.length }, locale)}
+                  </span>
+                </>
+              )}
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={
+                  m5.pressHp <= 4
+                    ? "font-cinzel font-black text-rose-400 animate-pulse"
+                    : "font-literata text-amber-200"
+                }
+              >
+                {text("ui.mission.m5.pressHp", { hp: m5.pressHp }, locale)}
+              </span>
+              {m5.platesSaved && (
+                <>
+                  <span className="text-amber-500/60" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="font-literata text-emerald-300 font-bold">
+                    {text("ui.mission.m5.platesSaved", undefined, locale)}
+                  </span>
+                </>
+              )}
+              {m5.bellLureTurns > 0 && (
+                <>
+                  <span className="text-amber-500/60" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="font-cinzel font-bold text-amber-300 animate-pulse">
+                    {text("ui.mission.m5.bellLure", undefined, locale)}
+                  </span>
+                </>
+              )}
+            </>
+          ) : scenario === "mission4" && m4 ? (
+            <>
+              {(() => {
+                const eta = getBargeTurnsToImpact(m4);
+                return (
+                  <span
+                    className={`font-cinzel font-black ${
+                      m4.bargeX >= 11 || (eta > 0 && eta <= 2)
+                        ? "text-rose-400"
+                        : "text-amber-200"
+                    }`}
+                  >
+                    {text("ui.mission.m4.barge", { x: m4.bargeX }, locale)}
+                    {eta > 0 && (
+                      <span className="font-literata font-normal text-amber-300/85 ml-1">
+                        ({text("ui.mission.m4.bargeEta", { count: eta }, locale)})
+                      </span>
+                    )}
+                  </span>
+                );
+              })()}
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span className="font-literata">
+                {text("ui.mission.m4.kegs", { count: m4.bargeKegsRemaining }, locale)}
+              </span>
+              {m4.grappleCount > 0 && (
+                <>
+                  <span className="text-amber-500/60" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="font-cinzel font-black text-rose-300">
+                    {text("ui.mission.m4.grapples", { count: m4.grappleCount }, locale)}
+                  </span>
+                </>
+              )}
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={`font-literata ${
+                  m4.flooded ? "text-emerald-300 font-bold" : "text-amber-200"
+                }`}
+              >
+                {m4.flooded
+                  ? text("ui.mission.m4.flooded", undefined, locale)
+                  : text(
+                      "ui.mission.m4.sluices",
+                      {
+                        count:
+                          (m4.sluiceWestOpen ? 1 : 0) + (m4.sluiceTowerOpen ? 1 : 0),
+                      },
+                      locale,
+                    )}
+              </span>
+              <span className="text-amber-500/60" aria-hidden="true">
+                ·
+              </span>
+              <span
+                className={
+                  m4.millBurningTurns > 0
+                    ? "font-cinzel font-black text-rose-400 animate-pulse"
+                    : !m4.flourVented
+                      ? "font-cinzel font-bold text-amber-300"
+                      : "font-literata text-emerald-300/90"
+                }
+              >
+                {m4.millBurningTurns > 0
+                  ? text("ui.mission.m4.millFire", { count: m4.millBurningTurns }, locale)
+                  : text(
+                      m4.flourVented ? "ui.mission.m4.vented" : "ui.mission.m4.unvented",
+                      undefined,
+                      locale,
+                    )}
+              </span>
+            </>
+          ) : scenario === "mission3" && m3 ? (
             <>
               <span className="font-cinzel font-black text-amber-200">
                 {text("ui.mission.m3.carts", { count: m3.deliveries }, locale)}

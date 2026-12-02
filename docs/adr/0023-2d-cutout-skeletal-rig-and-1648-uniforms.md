@@ -35,3 +35,15 @@ With `"2D_SPRITE"` established as the default render mode across all three missi
 
 - All 1648 combatants share a single testable kinematic and material pipeline across battlefield sprites and HUD portraits.
 - Furketa vs. offhand M1624 drill differences and Colloredo's nightshirt/Lützen limp remain verifiable in headless `node:test` suites without a browser.
+
+## Addendum (2026-12-01): Historically Authentic 1648 Baroque Female & Civilian Attire
+
+To ensure non-military defenders look historically grounded in 1648 Baroque Prague rather than wearing recycled soldier tunics, steel gorgets, and broad-brimmed cavalier hats across both `"2D_SPRITE"` (`swedishRig2D.ts` + `swedishCanvasRenderer.ts`) and `"3D_MODEL"` (`UnitVisual3D.tsx`):
+
+- **Baroque Female Defenders (`veronika_marksman`, `klara_apothecary`, `barbora_printer`, `dorota_raftswoman`)**:
+  - Dedicated garment cuts (`"baroque_gown_burgher"` and `"baroque_gown_artisan"`) featuring full ankle-length pleated overskirts, parted cream-gold silk petticoats or linen work aprons (ink-smudged for printer Barbora, herb-pocketed for apothecary Klára), V-waisted laced *šněrovačka* bodices, white scalloped linen *fichu* neckerchiefs, 3/4 brocade + puffed lace chemise sleeves (or rolled linen work sleeves), delicate stockings and buckled *střevíce* shoes, and zero military sashes, cloaks, or steel cuirasses.
+  - Period feminine headgear (`"baroque_bonnet"` pearl-trimmed velvet bonnet for burgher Veronika; starched white `"linen_coif"` / *čepec* for Klára & Barbora; practical tied `"headscarf"` / *šátek* for raftswoman Dorota) paired with `"feminine"` facial rendering (soft oval contour, arched brows, lashes, rosy cheek tint, braided chignon, and no male hat-brim shadow).
+- **Civilian Guild Craftsmen & Scholars (`kaspar_bookbinder`, `sipek_miller`, `elias_optician`, `ludvik_bellfounder`, `havel_butcher`, `balbin_scholar`, `klementinum_student`, `vaclav_scribe`)**:
+  - Guild artisans wear `"artisan_civilian"` unbuttoned wool waistcoats (*kazajka*) over rolled-up linen work shirts, guild leather/butcher aprons, and soft wool `"artisan_cap"` (with Havel keeping his burgher hat) — stripping steel gorgets and military armor plates.
+  - Scholars and students wear open academic `"scholar_gown"` (*talár*) coats, while non-combatant Jesuit scholar **Bohuslav Balbín** wears his black cassock with crisp white linen clerical *kolárek* tabs and no steel gorget.
+

@@ -19,6 +19,17 @@ import type {
   UnitData,
 } from "../core/types";
 import { displaceFromMelee } from "../core/mission3";
+import { checkFlourDustIgnition } from "../core/mission4";
+import { syncMission5SmokeState } from "../core/mission5";
+import {
+  syncMission6BulkheadFromGrid,
+  syncMission6CarrierState,
+} from "../core/mission6";
+import {
+  codexDisplayName,
+  knockbackDropMission7Codex,
+  syncMission7CarrierState,
+} from "../core/mission7";
 import {
   playExplosionSound,
   playGunshotSound,
@@ -157,7 +168,24 @@ export function executeKegShot(
       get().grid,
       blast.nextUnits,
     );
-    const captureSync = syncColloredoCaptureState(bearerDrop.units);
+    const m6Bulkhead =
+      get().scenario === "mission6" && get().m6
+        ? syncMission6BulkheadFromGrid(get().grid, get().m6!)
+        : null;
+    const m6Carrier =
+      get().scenario === "mission6" && m6Bulkhead
+        ? syncMission6CarrierState(m6Bulkhead.clock, bearerDrop.units)
+        : null;
+    const m7Carrier =
+      get().scenario === "mission7" && get().m7
+        ? syncMission7CarrierState(
+            get().m7!,
+            m6Carrier ? m6Carrier.units : bearerDrop.units,
+          )
+        : null;
+    const captureSync = syncColloredoCaptureState(
+      m7Carrier ? m7Carrier.units : m6Carrier ? m6Carrier.units : bearerDrop.units,
+    );
     const syncedUnits = syncColloredoMobility(captureSync.units);
 
     for (const vid of blast.victims) {
@@ -222,6 +250,8 @@ export function executeKegShot(
           impactTs,
         ),
         m3: bearerDrop.m3,
+        m6: m6Carrier ? m6Carrier.clock : s.m6,
+        m7: m7Carrier ? m7Carrier.clock : s.m7,
         units: syncedUnits,
         ...tutorialPatch,
         combatLog: [
@@ -240,6 +270,48 @@ export function executeKegShot(
           ...(bearerDrop.dropped
             ? [makeLog(s.round, "player", phrase("log.m3.cart.drop"), "story")]
             : []),
+          ...(m6Bulkhead?.newlyBreached
+            ? [
+                makeLog(
+                  s.round,
+                  "player",
+                  phrase("log.m6.bulkhead.blast", {
+                    count: m6Bulkhead.clearedSmokeTiles,
+                  }),
+                  "story",
+                ),
+              ]
+            : []),
+          ...(m6Carrier?.droppedById
+            ? [
+                makeLog(
+                  s.round,
+                  "enemy",
+                  phrase("log.m6.petard.drop", {
+                    unitId: m6Carrier.droppedById,
+                    x: m6Carrier.clock.petardPos.x,
+                    y: m6Carrier.clock.petardPos.y,
+                    z: m6Carrier.clock.petardPos.z,
+                  }),
+                  "alert",
+                ),
+              ]
+            : []),
+          ...(m7Carrier?.droppedEntries ?? []).map(({ codexId: cid, carrierId }) => {
+            const cObj = m7Carrier!.clock.codices.find((c) => c.id === cid)!;
+            return makeLog(
+              s.round,
+              "player",
+              phrase("log.m7.codex.drop", {
+                unitId: carrierId,
+                names: codexDisplayName(cid),
+                x: cObj.pos.x,
+                y: cObj.pos.y,
+                z: cObj.pos.z,
+              }),
+              "story",
+            );
+          }),
         ],
       };
     });
@@ -252,6 +324,10 @@ export function executeKegShot(
       afterState.units,
       afterState.m2,
       afterState.m3,
+      afterState.m4,
+      afterState.m5,
+      afterState.m6,
+      afterState.m7,
     );
     if (outcomeCheck.outcome === "defeat") {
       await deps.playCaptureFinalAnimationAndDefeat(
@@ -270,6 +346,7 @@ export function executeKegShot(
       afterState.blastZones,
       afterState.fogOfWarEnabled,
       afterState.scenario,
+      afterState.m5,
     );
     set((s) => ({
       isBusy: false,
@@ -606,19 +683,64 @@ export function createCombatActions(
             kegDetonated = true;
           }
 
+          let nextM4 = s.m4;
+          let flourIgnited = false;
+          if (!outcome.misfired && s.scenario === "mission4" && nextM4) {
+            const flour = checkFlourDustIgnition(
+              nextM4,
+              s.grid,
+              finalUnits,
+              attacker.pos,
+              attacker.weapon.lockType,
+              target.pos,
+            );
+            nextM4 = flour.clock;
+            finalUnits = flour.units;
+            flourIgnited = Boolean(flour.flourIgnited);
+            if (flourIgnited) playExplosionSound();
+          }
+
           const bearerDrop = syncMission3BearerDrop(
             s.scenario,
             s.m3,
             s.grid,
             finalUnits,
           );
-          const captureSync = syncColloredoCaptureState(bearerDrop.units);
+          const m6Bulkhead =
+            s.scenario === "mission6" && s.m6
+              ? syncMission6BulkheadFromGrid(s.grid, s.m6)
+              : null;
+          const m6Carrier =
+            s.scenario === "mission6" && m6Bulkhead
+              ? syncMission6CarrierState(m6Bulkhead.clock, bearerDrop.units)
+              : null;
+          const nextM6 = m6Carrier ? m6Carrier.clock : s.m6;
+          const m7Carrier =
+            s.scenario === "mission7" && s.m7
+              ? syncMission7CarrierState(
+                  s.m7,
+                  m6Carrier ? m6Carrier.units : bearerDrop.units,
+                )
+              : null;
+          const nextM7 = m7Carrier ? m7Carrier.clock : s.m7;
+          const captureSync = syncColloredoCaptureState(
+            m7Carrier ? m7Carrier.units : m6Carrier ? m6Carrier.units : bearerDrop.units,
+          );
           rescuedByShot = captureSync.rescued;
           detainedByBlast = captureSync.newlyDetained;
           finalUnits = syncColloredoMobility(captureSync.units);
           afterUnitsShoot = finalUnits;
 
-          const outcomeCheck = checkMissionOutcome(s.grid, finalUnits, s.m2, bearerDrop.m3);
+          const outcomeCheck = checkMissionOutcome(
+            s.grid,
+            finalUnits,
+            s.m2,
+            bearerDrop.m3,
+            nextM4,
+            s.m5,
+            nextM6,
+            nextM7,
+          );
           if (outcomeCheck.outcome === "defeat") {
             pendingDefeatReason = outcomeCheck.defeatReason ?? "zero_hp";
           }
@@ -682,8 +804,59 @@ export function createCombatActions(
                 ? "step_8_melee_finish"
                 : s.guidedTutorial.currentStep;
 
+          if (flourIgnited) {
+            newLogs.push(
+              makeLog(s.round, "player", phrase("log.m4.flour.ignite"), "alert"),
+            );
+          }
           if (bearerDrop.dropped) {
             newLogs.push(makeLog(s.round, "player", phrase("log.m3.cart.drop"), "story"));
+          }
+          if (m6Bulkhead?.newlyBreached) {
+            newLogs.push(
+              makeLog(
+                s.round,
+                "player",
+                phrase("log.m6.bulkhead.blast", {
+                  count: m6Bulkhead.clearedSmokeTiles,
+                }),
+                "story",
+              ),
+            );
+          }
+          if (m6Carrier?.droppedById) {
+            newLogs.push(
+              makeLog(
+                s.round,
+                "enemy",
+                phrase("log.m6.petard.drop", {
+                  unitId: m6Carrier.droppedById,
+                  x: m6Carrier.clock.petardPos.x,
+                  y: m6Carrier.clock.petardPos.y,
+                  z: m6Carrier.clock.petardPos.z,
+                }),
+                "alert",
+              ),
+            );
+          }
+          if (m7Carrier && m7Carrier.droppedCodexIds.length > 0) {
+            for (const cid of m7Carrier.droppedCodexIds) {
+              const cObj = m7Carrier.clock.codices.find((c) => c.id === cid)!;
+              newLogs.push(
+                makeLog(
+                  s.round,
+                  "player",
+                  phrase("log.m7.codex.drop", {
+                    unitId: target.id,
+                    names: codexDisplayName(cid),
+                    x: cObj.pos.x,
+                    y: cObj.pos.y,
+                    z: cObj.pos.z,
+                  }),
+                  "story",
+                ),
+              );
+            }
           }
 
           const tutorialPatch = mirrorTutorialFields(
@@ -703,9 +876,9 @@ export function createCombatActions(
                     willDetonateKegPos ??
                     (outcome.hit ? target.pos : impactMeta.missImpactCoord),
                   createdAt: impactTs,
-                  baseRadius: willDetonateKegPos ? 2.8 : 1.3,
-                  maxRadius: willDetonateKegPos ? 7.5 : 3.6,
-                  isExplosion: !!willDetonateKegPos,
+                  baseRadius: willDetonateKegPos || flourIgnited ? 2.8 : 1.3,
+                  maxRadius: willDetonateKegPos || flourIgnited ? 7.5 : 3.6,
+                  isExplosion: !!willDetonateKegPos || flourIgnited,
                 },
               ];
           const nextLightFlashes = willDetonateKegPos
@@ -719,12 +892,23 @@ export function createCombatActions(
               })
             : s.lightFlashes;
 
+          const nextM5 =
+            s.scenario === "mission5" && s.m5
+              ? syncMission5SmokeState(s.grid, s.m5)
+              : s.m5;
+
           return {
-            gridVersion: s.gridVersion + (outcome.misfired && !bearerDrop.dropped ? 0 : 1),
-            smokeVersion: s.smokeVersion + (kegDetonated ? 2 : 1),
+            gridVersion:
+              s.gridVersion +
+              (outcome.misfired && !bearerDrop.dropped && !flourIgnited ? 0 : 1),
+            smokeVersion: s.smokeVersion + (kegDetonated || flourIgnited ? 2 : 1),
             blastZones: nextBlastZones,
             lightFlashes: nextLightFlashes,
             m3: bearerDrop.m3,
+            m4: nextM4,
+            m5: nextM5,
+            m6: nextM6,
+            m7: nextM7,
             units: finalUnits,
             ...tutorialPatch,
             combatLog: newLogs,
@@ -801,7 +985,7 @@ export function createCombatActions(
         if (isStaleSession(epoch)) return;
 
         set((s) => {
-          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3);
+          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3, s.m4, s.m5, s.m6, s.m7);
           const autoNextUnit = findNextAvailablePlayerUnit(s.units, s.selectedUnitId);
           const autoNextId = autoNextUnit?.id ?? s.selectedUnitId;
           const nextDerived = deriveSelectionData(
@@ -814,6 +998,7 @@ export function createCombatActions(
             s.blastZones,
             s.fogOfWarEnabled,
             s.scenario,
+            s.m5,
           );
           return {
             isBusy: outcomeCheck.outcome === "defeat",
@@ -1032,21 +1217,62 @@ export function createCombatActions(
             hp: targetAfter?.hp,
           });
 
-          const pushedUnits =
-            s.scenario === "mission3" && outcome.hit
-              ? displaceFromMelee(s.grid, updatedUnits, attacker, target.id)
-              : updatedUnits;
+          const shouldPush =
+            outcome.hit &&
+            (s.scenario === "mission3" ||
+              (s.scenario === "mission4" && meleeWeapon.id === "mill_pole_hook") ||
+              (s.scenario === "mission5" && meleeWeapon.id === "press_iron_bar") ||
+              (s.scenario === "mission6" && meleeWeapon.id === "bell_crowbar") ||
+              (s.scenario === "mission7" &&
+                (meleeWeapon.id === "iron_candlestick_staff" ||
+                  meleeWeapon.id === "binder_press_mallet")));
+          const pushedUnits = shouldPush
+            ? displaceFromMelee(s.grid, updatedUnits, attacker, target.id)
+            : updatedUnits;
           const bearerDrop = syncMission3BearerDrop(
             s.scenario,
             s.m3,
             s.grid,
             pushedUnits,
           );
-          const captureSync = syncColloredoCaptureState(bearerDrop.units);
+          const m6Carrier =
+            s.scenario === "mission6" && s.m6
+              ? syncMission6CarrierState(s.m6, bearerDrop.units)
+              : null;
+          let m7ClockAfterMelee = s.m7;
+          let m7UnitsAfterMelee = m6Carrier ? m6Carrier.units : bearerDrop.units;
+          let m7KnockedCodexId: string | null = null;
+          let m7DroppedCodexIds: string[] = [];
+          if (s.scenario === "mission7" && m7ClockAfterMelee) {
+            if (shouldPush) {
+              const kb = knockbackDropMission7Codex(
+                m7ClockAfterMelee,
+                m7UnitsAfterMelee,
+                target.id,
+              );
+              m7ClockAfterMelee = kb.clock;
+              m7UnitsAfterMelee = kb.units;
+              m7KnockedCodexId = kb.droppedCodexId;
+            }
+            const m7Sync = syncMission7CarrierState(m7ClockAfterMelee, m7UnitsAfterMelee);
+            m7ClockAfterMelee = m7Sync.clock;
+            m7UnitsAfterMelee = m7Sync.units;
+            m7DroppedCodexIds = m7Sync.droppedCodexIds;
+          }
+          const captureSync = syncColloredoCaptureState(m7UnitsAfterMelee);
           rescuedByStrike = captureSync.rescued;
           const finalUnits = syncColloredoMobility(captureSync.units);
 
-          const outcomeCheck = checkMissionOutcome(s.grid, finalUnits, s.m2, bearerDrop.m3);
+          const outcomeCheck = checkMissionOutcome(
+            s.grid,
+            finalUnits,
+            s.m2,
+            bearerDrop.m3,
+            s.m4,
+            s.m5,
+            m6Carrier ? m6Carrier.clock : s.m6,
+            m7ClockAfterMelee,
+          );
           if (outcomeCheck.outcome === "defeat") {
             pendingDefeatReason = outcomeCheck.defeatReason ?? "zero_hp";
           }
@@ -1062,6 +1288,38 @@ export function createCombatActions(
           ];
           if (bearerDrop.dropped) {
             newLogs.push(makeLog(s.round, "player", phrase("log.m3.cart.drop"), "story"));
+          }
+          if (m7KnockedCodexId) {
+            newLogs.push(
+              makeLog(
+                s.round,
+                "player",
+                phrase("log.m7.codex.knockback", {
+                  unitId: target.id,
+                  names: codexDisplayName(m7KnockedCodexId as Parameters<typeof codexDisplayName>[0]),
+                }),
+                "story",
+              ),
+            );
+          }
+          for (const cid of m7DroppedCodexIds) {
+            const cObj = m7ClockAfterMelee?.codices.find((c) => c.id === cid);
+            if (cObj) {
+              newLogs.push(
+                makeLog(
+                  s.round,
+                  "player",
+                  phrase("log.m7.codex.drop", {
+                    unitId: target.id,
+                    names: codexDisplayName(cid as Parameters<typeof codexDisplayName>[0]),
+                    x: cObj.pos.x,
+                    y: cObj.pos.y,
+                    z: cObj.pos.z,
+                  }),
+                  "story",
+                ),
+              );
+            }
           }
           if (captureSync.rescued) {
             newLogs.push(
@@ -1085,6 +1343,8 @@ export function createCombatActions(
           return {
             gridVersion: s.gridVersion + (bearerDrop.dropped ? 1 : 0),
             m3: bearerDrop.m3,
+            m6: m6Carrier ? m6Carrier.clock : s.m6,
+            m7: m7ClockAfterMelee,
             units: finalUnits,
             ...tutorialPatch,
             combatLog: newLogs,
@@ -1133,7 +1393,7 @@ export function createCombatActions(
         if (isStaleSession(epoch)) return;
 
         set((s) => {
-          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3);
+          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3, s.m4, s.m5, s.m6, s.m7);
           const autoNextUnit = findNextAvailablePlayerUnit(s.units, s.selectedUnitId);
           const autoNextId = autoNextUnit?.id ?? s.selectedUnitId;
           const nextDerived = deriveSelectionData(
@@ -1146,6 +1406,7 @@ export function createCombatActions(
             s.blastZones,
             s.fogOfWarEnabled,
             s.scenario,
+            s.m5,
           );
           return {
             isBusy: outcomeCheck.outcome === "defeat",
@@ -1294,13 +1555,14 @@ export function createCombatActions(
           freshState.blastZones,
           freshState.fogOfWarEnabled,
           freshState.scenario,
+          freshState.m5,
         );
 
         set((s) => ({
           smokeVersion: s.smokeVersion + 1,
           units: nextDerived.units,
           selectedUnitId: unit.id,
-          activeFloor: unit.pos.y,
+          activeFloor: newJanPos.y,
           fogSnapshot: nextDerived.fogSnapshot,
           reachableTiles: nextDerived.reachableTiles,
           visibleTargets: nextDerived.visibleTargets,
@@ -1366,6 +1628,7 @@ export function createCombatActions(
           freshState.blastZones,
           freshState.fogOfWarEnabled,
           freshState.scenario,
+          freshState.m5,
         );
         const switchToShoot = nextDerived.visibleTargets.length > 0;
 
@@ -1493,6 +1756,7 @@ export function createCombatActions(
           freshState.blastZones,
           freshState.fogOfWarEnabled,
           freshState.scenario,
+          freshState.m5,
         );
 
         const primaryTargetPos =
@@ -1510,6 +1774,10 @@ export function createCombatActions(
           nextDerived.units,
           freshState.m2,
           freshState.m3,
+          freshState.m4,
+          freshState.m5,
+          freshState.m6,
+          freshState.m7,
         );
 
         set((s) => ({
@@ -1672,6 +1940,7 @@ export function createCombatActions(
           freshState.blastZones,
           freshState.fogOfWarEnabled,
           freshState.scenario,
+          freshState.m5,
         );
 
         set((s) => ({
@@ -1801,7 +2070,24 @@ export function createCombatActions(
           get().grid,
           blast.nextUnits,
         );
-        const captureSync = syncColloredoCaptureState(bearerDrop.units);
+        const m6Bulkhead =
+          get().scenario === "mission6" && get().m6
+            ? syncMission6BulkheadFromGrid(get().grid, get().m6!)
+            : null;
+        const m6Carrier =
+          get().scenario === "mission6" && m6Bulkhead
+            ? syncMission6CarrierState(m6Bulkhead.clock, bearerDrop.units)
+            : null;
+        const m7Carrier =
+          get().scenario === "mission7" && get().m7
+            ? syncMission7CarrierState(
+                get().m7!,
+                m6Carrier ? m6Carrier.units : bearerDrop.units,
+              )
+            : null;
+        const captureSync = syncColloredoCaptureState(
+          m7Carrier ? m7Carrier.units : m6Carrier ? m6Carrier.units : bearerDrop.units,
+        );
         const updatedUnits = syncColloredoMobility(captureSync.units);
         let pendingDefeatReason: CaptureReason | null = null;
 
@@ -1840,7 +2126,22 @@ export function createCombatActions(
         }
 
         set((s) => {
-          const outcomeCheck = checkMissionOutcome(s.grid, updatedUnits, s.m2, bearerDrop.m3);
+          const nextM5 =
+            s.scenario === "mission5" && s.m5
+              ? syncMission5SmokeState(s.grid, s.m5)
+              : s.m5;
+          const nextM6 = m6Carrier ? m6Carrier.clock : s.m6;
+          const nextM7 = m7Carrier ? m7Carrier.clock : s.m7;
+          const outcomeCheck = checkMissionOutcome(
+            s.grid,
+            updatedUnits,
+            s.m2,
+            bearerDrop.m3,
+            s.m4,
+            nextM5,
+            nextM6,
+            nextM7,
+          );
           if (outcomeCheck.outcome === "defeat") {
             pendingDefeatReason = outcomeCheck.defeatReason ?? "zero_hp";
           }
@@ -1872,6 +2173,52 @@ export function createCombatActions(
           if (bearerDrop.dropped) {
             extraLogs.push(makeLog(s.round, "player", phrase("log.m3.cart.drop"), "story"));
           }
+          if (m6Bulkhead?.newlyBreached) {
+            extraLogs.push(
+              makeLog(
+                s.round,
+                "player",
+                phrase("log.m6.bulkhead.blast", {
+                  count: m6Bulkhead.clearedSmokeTiles,
+                }),
+                "story",
+              ),
+            );
+          }
+          if (m6Carrier?.droppedById) {
+            extraLogs.push(
+              makeLog(
+                s.round,
+                "enemy",
+                phrase("log.m6.petard.drop", {
+                  unitId: m6Carrier.droppedById,
+                  x: m6Carrier.clock.petardPos.x,
+                  y: m6Carrier.clock.petardPos.y,
+                  z: m6Carrier.clock.petardPos.z,
+                }),
+                "alert",
+              ),
+            );
+          }
+          if (m7Carrier && m7Carrier.droppedEntries.length > 0) {
+            for (const { codexId: cid, carrierId } of m7Carrier.droppedEntries) {
+              const cObj = m7Carrier.clock.codices.find((c) => c.id === cid)!;
+              extraLogs.push(
+                makeLog(
+                  s.round,
+                  "player",
+                  phrase("log.m7.codex.drop", {
+                    unitId: carrierId,
+                    names: codexDisplayName(cid),
+                    x: cObj.pos.x,
+                    y: cObj.pos.y,
+                    z: cObj.pos.z,
+                  }),
+                  "story",
+                ),
+              );
+            }
+          }
 
           const tutorialPatch = mirrorTutorialFields(
             { ...s.guidedTutorial, currentStep: nextGuidedStep },
@@ -1894,6 +2241,9 @@ export function createCombatActions(
               },
             ],
             m3: bearerDrop.m3,
+            m5: nextM5,
+            m6: nextM6,
+            m7: nextM7,
             units: updatedUnits,
             ...tutorialPatch,
             combatLog: [
@@ -1924,7 +2274,7 @@ export function createCombatActions(
         if (isStaleSession(epoch)) return;
 
         set((s) => {
-          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3);
+          const outcomeCheck = checkMissionOutcome(s.grid, s.units, s.m2, s.m3, s.m4, s.m5, s.m6, s.m7);
           const autoNextUnit = findNextAvailablePlayerUnit(s.units, s.selectedUnitId);
           const autoNextId = autoNextUnit?.id ?? s.selectedUnitId;
           const nextDerived = deriveSelectionData(
@@ -1937,6 +2287,7 @@ export function createCombatActions(
             s.blastZones,
             s.fogOfWarEnabled,
             s.scenario,
+            s.m5,
           );
           return {
             isBusy: outcomeCheck.outcome === "defeat",

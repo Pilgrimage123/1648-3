@@ -69,6 +69,56 @@ import {
   type Mission3Loss,
 } from "../core/mission3";
 import {
+  applyVinegarCompress,
+  BARGE_Z,
+  breakGrapple,
+  canOperateSluice,
+  douseMillFire,
+  getVinegarCompressTargets,
+  judgeMission4,
+  operateSluice,
+  shootBargeKeg,
+  syncFlourVenting,
+  type Mission4Loss,
+} from "../core/mission4";
+import {
+  applyMission5BarricadeDoor,
+  applyMission5BellAction,
+  applyMission5MirrorAction,
+  applyMission5Sandbag,
+  applyMission5SavePlates,
+  judgeMission5,
+  syncMission5SmokeState,
+  type Mission5Loss,
+} from "../core/mission5";
+import {
+  braceMission6Tunnel,
+  breachMission6Bulkhead,
+  judgeMission6,
+  passMission6Petard,
+  pickUpMission6Petard,
+  plantOrArmMission6Petard,
+  rallyMission6Ranks,
+  ropeDropMission6,
+  syncMission6CarrierState,
+  type Mission6Loss,
+} from "../core/mission6";
+import {
+  boltMission7Door,
+  CHANDELIER_IMPACT,
+  codexDisplayName,
+  countCodicesByStatus,
+  dropMission7Chandelier,
+  inspireMission7Scholars,
+  judgeMission7,
+  openMission7Window,
+  passMission7Codex,
+  pickUpMission7Codex,
+  secureMission7Codex,
+  syncMission7CarrierState,
+  type Mission7Loss,
+} from "../core/mission7";
+import {
   computeScrambleDestination,
   createInitialCameraDirectorState,
   detectPathInteractions,
@@ -143,6 +193,19 @@ import {
   mission3OutcomeLog,
   mission3Ready,
   mission3VerbPatch,
+  syncMission3BearerDrop,
+  mission4LossPhrase,
+  mission4Ready,
+  mission4VerbPatch,
+  mission5LossPhrase,
+  mission5Ready,
+  mission5VerbPatch,
+  mission6LossPhrase,
+  mission6Ready,
+  mission6VerbPatch,
+  mission7LossPhrase,
+  mission7Ready,
+  mission7VerbPatch,
   resolveShotImpactMetadata,
   syncColloredoCaptureState,
   syncColloredoMobility,
@@ -401,7 +464,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         synced,
         s.weather,
         s.fogSnapshot.exploredCoords,
-        extractDynamicLights(s.blastZones),
+        extractDynamicLights(s.blastZones, s.scenario, s.m5),
         s.scenario,
       );
       return {
@@ -445,6 +508,74 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     reason: CaptureReason,
     roundNum: number,
   ) => {
+    if (get().scenario === "mission7" && get().m7) {
+      const judged = judgeMission7(get().m7!, get().units);
+      const loss: Mission7Loss = judged.loss ?? "balbin";
+      set({
+        isBusy: false,
+        isCapturingAnim: false,
+        outcome: judged.outcome === "ongoing" ? "defeat" : judged.outcome,
+        victoryReason: judged.victoryReason ?? null,
+        defeatReason: null,
+        m7: { ...get().m7!, loss },
+        combatLog: [
+          ...get().combatLog,
+          makeLog(roundNum, "enemy", phrase(mission7LossPhrase(loss)), "alert"),
+        ],
+      });
+      return;
+    }
+    if (get().scenario === "mission6" && get().m6) {
+      const judged = judgeMission6(get().m6!, get().units);
+      const loss: Mission6Loss = judged.loss ?? "krystof";
+      set({
+        isBusy: false,
+        isCapturingAnim: false,
+        outcome: judged.outcome === "ongoing" ? "defeat" : judged.outcome,
+        victoryReason: judged.victoryReason ?? null,
+        defeatReason: null,
+        m6: { ...get().m6!, loss },
+        combatLog: [
+          ...get().combatLog,
+          makeLog(roundNum, "enemy", phrase(mission6LossPhrase(loss)), "alert"),
+        ],
+      });
+      return;
+    }
+    if (get().scenario === "mission5" && get().m5) {
+      const judged = judgeMission5(get().m5!, get().units);
+      const loss: Mission5Loss = judged.loss ?? "tadeas";
+      set({
+        isBusy: false,
+        isCapturingAnim: false,
+        outcome: judged.outcome === "ongoing" ? "defeat" : judged.outcome,
+        victoryReason: judged.victoryReason ?? null,
+        defeatReason: null,
+        m5: { ...get().m5!, loss },
+        combatLog: [
+          ...get().combatLog,
+          makeLog(roundNum, "enemy", phrase(mission5LossPhrase(loss)), "alert"),
+        ],
+      });
+      return;
+    }
+    if (get().scenario === "mission4" && get().m4) {
+      const judged = judgeMission4(get().m4!, get().units);
+      const loss: Mission4Loss = judged.loss ?? "sipek";
+      set({
+        isBusy: false,
+        isCapturingAnim: false,
+        outcome: judged.outcome === "ongoing" ? "defeat" : judged.outcome,
+        victoryReason: judged.victoryReason,
+        defeatReason: null,
+        m4: { ...get().m4!, loss },
+        combatLog: [
+          ...get().combatLog,
+          makeLog(roundNum, "enemy", phrase(mission4LossPhrase(loss)), "alert"),
+        ],
+      });
+      return;
+    }
     if (get().scenario === "mission3" && get().m3) {
       const judged = judgeMission3(get().m3!, get().units);
       const loss: Mission3Loss = judged.loss ?? "plachy";
@@ -892,11 +1023,68 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         const captureSync = syncColloredoCaptureState(updatedUnits);
         newlyDetainedByOw = captureSync.newlyDetained;
-        const syncedUnits = syncColloredoMobility(captureSync.units);
+        let syncedUnits = syncColloredoMobility(captureSync.units);
+
+        const bearerDrop = syncMission3BearerDrop(
+          s.scenario,
+          s.m3,
+          s.grid,
+          syncedUnits,
+        );
+        syncedUnits = bearerDrop.units;
+        const m6Carrier =
+          s.scenario === "mission6" && s.m6
+            ? syncMission6CarrierState(s.m6, syncedUnits)
+            : null;
+        if (m6Carrier) {
+          syncedUnits = m6Carrier.units;
+        }
+        const m7Carrier =
+          s.scenario === "mission7" && s.m7
+            ? syncMission7CarrierState(s.m7, syncedUnits)
+            : null;
+        if (m7Carrier) {
+          syncedUnits = m7Carrier.units;
+        }
+
         afterTargetOw =
           syncedUnits.find((u) => u.id === currentMoved.id) ?? beforeTargetOw;
 
         const extraLogs: CombatLogEntry[] = [];
+        if (m6Carrier?.droppedById) {
+          extraLogs.push(
+            makeLog(
+              s.round,
+              freshWatcher.faction,
+              phrase("log.m6.petard.drop", {
+                unitId: m6Carrier.droppedById,
+                x: m6Carrier.clock.petardPos.x,
+                y: m6Carrier.clock.petardPos.y,
+                z: m6Carrier.clock.petardPos.z,
+              }),
+              "alert",
+            ),
+          );
+        }
+        if (m7Carrier && m7Carrier.droppedEntries.length > 0) {
+          for (const { codexId: cid, carrierId } of m7Carrier.droppedEntries) {
+            const cObj = m7Carrier.clock.codices.find((c) => c.id === cid)!;
+            extraLogs.push(
+              makeLog(
+                s.round,
+                freshWatcher.faction,
+                phrase("log.m7.codex.drop", {
+                  unitId: carrierId,
+                  names: codexDisplayName(cid),
+                  x: cObj.pos.x,
+                  y: cObj.pos.y,
+                  z: cObj.pos.z,
+                }),
+                "story",
+              ),
+            );
+          }
+        }
         if (captureSync.newlyDetained) {
           extraLogs.push(
             makeLog(
@@ -910,6 +1098,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
 
         return {
           gridVersion: s.gridVersion + (outcome.misfired ? 0 : 1),
+          m3: bearerDrop.m3,
+          m6: m6Carrier ? m6Carrier.clock : s.m6,
+          m7: m7Carrier ? m7Carrier.clock : s.m7,
           blastZones: outcome.misfired
             ? s.blastZones
             : [
@@ -1019,6 +1210,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     briefingOpen: true,
     m2: null,
     m3: null,
+    m4: null,
+    m5: null,
+    m6: null,
+    m7: null,
     campaign: loadCampaign(browserCampaignStorage()),
     oath: null,
     isCapturingAnim: false,
@@ -1144,6 +1339,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         state.fogOfWarEnabled,
         state.scenario,
+        state.m5,
       );
       set({
         selectedUnitId: unitId,
@@ -1159,7 +1355,11 @@ export const useGameStore = create<GameStoreState>((set, get) => {
     },
 
     setActiveFloor: (floor: FloorLevel) => {
-      set({ activeFloor: floor, hoveredTile: null, hoveredPath: [] });
+      set((s) => {
+        const maxFloor = s.scenario === "mission3" ? 1 : 2;
+        const clamped = Math.max(0, Math.min(maxFloor, floor)) as FloorLevel;
+        return { activeFloor: clamped, hoveredTile: null, hoveredPath: [] };
+      });
     },
 
     toggleFloor: () => {
@@ -1223,6 +1423,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         state.fogOfWarEnabled,
         state.scenario,
+        state.m5,
       );
       set({
         weather,
@@ -1258,6 +1459,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         enabled,
         state.scenario,
+        state.m5,
       );
       set({
         fogOfWarEnabled: enabled,
@@ -1329,6 +1531,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           state.blastZones,
           state.fogOfWarEnabled,
           state.scenario,
+          state.m5,
         );
 
         set({
@@ -1759,8 +1962,12 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       if (state.isBusy || state.turn !== "player" || state.outcome !== "ongoing")
         return;
 
-      // Pokud je otevřena střelba nebo chystán granát, pravé tlačítko akci zruší a vrátí hráče do základního pohledu
-      if (state.actionMode === "shoot" || state.actionMode === "grenade") {
+      // Pokud je otevřena střelba, granát nebo pokládka zápalné šňůry, pravé tlačítko akci zruší a vrátí hráče do základního pohledu
+      if (
+        state.actionMode === "shoot" ||
+        state.actionMode === "grenade" ||
+        state.actionMode === "lay"
+      ) {
         get().setActionMode("move");
         return;
       }
@@ -2019,6 +2226,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           state.blastZones,
           state.fogOfWarEnabled,
           state.scenario,
+          state.m5,
         );
         set({
           selectedUnitId: alternateShooter.id,
@@ -2389,7 +2597,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
               movedUnits,
               s.weather,
               s.fogSnapshot.exploredCoords,
-              extractDynamicLights(s.blastZones),
+              extractDynamicLights(s.blastZones, s.scenario, s.m5),
               s.scenario,
             );
             return {
@@ -2451,7 +2659,24 @@ export const useGameStore = create<GameStoreState>((set, get) => {
                 }
               : u,
           );
-          const captureSync = syncColloredoCaptureState(updatedUnits);
+          const m6Carrier =
+            s.scenario === "mission6" && s.m6
+              ? syncMission6CarrierState(s.m6, updatedUnits)
+              : null;
+          const m7Carrier =
+            s.scenario === "mission7" && s.m7
+              ? syncMission7CarrierState(
+                  s.m7,
+                  m6Carrier ? m6Carrier.units : updatedUnits,
+                )
+              : null;
+          const captureSync = syncColloredoCaptureState(
+            m7Carrier
+              ? m7Carrier.units
+              : m6Carrier
+                ? m6Carrier.units
+                : updatedUnits,
+          );
           moveRescuedColloredo = captureSync.rescued;
           moveDetainedColloredo = captureSync.newlyDetained;
           const syncedUnits = syncColloredoMobility(captureSync.units);
@@ -2521,6 +2746,8 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           );
 
           return {
+            m6: m6Carrier ? m6Carrier.clock : s.m6,
+            m7: m7Carrier ? m7Carrier.clock : s.m7,
             units: syncedUnits,
             activeFloor: resolveDynamicRoofCutawayFloor(
               s.grid,
@@ -2597,6 +2824,10 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           afterState.units,
           afterState.m2,
           afterState.m3,
+          afterState.m4,
+          afterState.m5,
+          afterState.m6,
+          afterState.m7,
         );
         if (outcomeCheck.outcome !== "ongoing") {
           set((s) => ({
@@ -2636,11 +2867,33 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             return;
           }
 
+          const m3SilentWin =
+            outcomeCheck.outcome === "victory" &&
+            afterState.scenario === "mission3" &&
+            (afterState.m3?.deliveries ?? 0) === 0;
+          const m6Won =
+            outcomeCheck.outcome === "victory" &&
+            afterState.scenario === "mission6";
           set({
             isBusy: false,
             outcome: outcomeCheck.outcome,
             victoryReason: outcomeCheck.victoryReason,
             defeatReason: null,
+            ...(m3SilentWin
+              ? {
+                  campaign: persistCampaign({
+                    ...afterState.campaign,
+                    mission3SilentBattery: true,
+                  }),
+                }
+              : m6Won
+                ? {
+                    campaign: persistCampaign({
+                      ...afterState.campaign,
+                      mission6CountermineHeld: true,
+                    }),
+                  }
+                : {}),
             combatLog: appendVictoryLog(
               afterState.combatLog,
               afterState.round,
@@ -2708,6 +2961,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
           afterState.blastZones,
           afterState.fogOfWarEnabled,
           afterState.scenario,
+          afterState.m5,
         );
 
         set((s) => ({
@@ -2841,6 +3095,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         state.fogOfWarEnabled,
         state.scenario,
+        state.m5,
       );
 
       set((s) => ({
@@ -2969,6 +3224,7 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         state.fogOfWarEnabled,
         state.scenario,
+        state.m5,
       );
 
       set((s) => ({
@@ -3037,6 +3293,38 @@ export const useGameStore = create<GameStoreState>((set, get) => {
       const nextState = state.grid.toggleDoor(coord);
       if (!nextState) return;
 
+      const beforeVented = state.m4?.flourVented ?? false;
+      const nextM4 =
+        state.scenario === "mission4" && state.m4
+          ? syncFlourVenting(state.m4, state.grid)
+          : state.m4;
+      const ventedNow = Boolean(nextM4 && !beforeVented && nextM4.flourVented);
+
+      let nextM5 = state.m5;
+      if (state.scenario === "mission5" && nextM5) {
+        const unbolted =
+          nextState === "open"
+            ? {
+                ...nextM5,
+                barricadedDoors: nextM5.barricadedDoors.filter((id) => id !== door.id),
+              }
+            : nextM5;
+        nextM5 = syncMission5SmokeState(state.grid, unbolted);
+      }
+
+      let nextM7 = state.m7;
+      if (state.scenario === "mission7" && nextM7 && nextState === "open") {
+        const openedDoorIds = new Set<string>([door.id]);
+        if (door.pairedCoord) {
+          const twin = state.grid.getDoor(door.pairedCoord);
+          if (twin) openedDoorIds.add(twin.id);
+        }
+        nextM7 = {
+          ...nextM7,
+          boltedDoors: nextM7.boltedDoors.filter((id) => !openedDoorIds.has(id)),
+        };
+      }
+
       const sel = deriveSelectionData(
         state.grid,
         state.units,
@@ -3047,10 +3335,14 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         state.blastZones,
         state.fogOfWarEnabled,
         state.scenario,
+        nextM5,
       );
 
       set((s) => ({
         gridVersion: s.gridVersion + 1,
+        m4: nextM4,
+        m5: nextM5,
+        m7: nextM7,
         fogSnapshot: sel.fogSnapshot,
         reachableTiles: sel.reachableTiles,
         visibleTargets: sel.visibleTargets,
@@ -3071,6 +3363,9 @@ export const useGameStore = create<GameStoreState>((set, get) => {
             }),
             "info",
           ),
+          ...(ventedNow
+            ? [makeLog(s.round, "player", phrase("log.m4.flour.vented"), "story")]
+            : []),
         ],
       }));
     },
@@ -3481,15 +3776,843 @@ export const useGameStore = create<GameStoreState>((set, get) => {
         ],
       });
     },
+
+    operateMission4Sluice: () => {
+      const state = get();
+      if (!mission4Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor || (actor.detainedTurns ?? 0) > 0) return;
+      const sluiceSide = canOperateSluice(state.m4, actor);
+      if (!sluiceSide) return;
+      const step = operateSluice(state.m4, state.grid, state.units, actor);
+      if (!step) return;
+      const units = step.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      const progress =
+        sluiceSide === "tower"
+          ? step.clock.sluiceTowerProgress
+          : step.clock.sluiceWestProgress;
+      const logs: CombatLogEntry[] = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m4.sluice.step", {
+            unitId: actor.id,
+            dir: sluiceSide,
+            progress,
+          }),
+          "story",
+        ),
+      ];
+      if (step.clock.flooded) {
+        playExplosionSound();
+        logs.push(makeLog(state.round, "player", phrase("log.m4.sluice.flood"), "alert"));
+        triggerUnitFx(actor.id, {
+          banner: { phrase: phrase("banner.m4.flood"), tone: "buff" },
+        });
+      } else {
+        triggerUnitFx(actor.id, {
+          banner: { phrase: phrase("banner.m4.sluice"), tone: "buff" },
+        });
+      }
+      set(mission4VerbPatch(state, step.clock, units, actor.id, logs, step.clock.flooded));
+    },
+
+    breakMission4Grapple: () => {
+      const state = get();
+      if (!mission4Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor || (actor.detainedTurns ?? 0) > 0) return;
+      const nextClock = breakGrapple(state.m4, actor);
+      if (!nextClock) return;
+      const units = state.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        lunge: true,
+        lungeKind: "melee",
+        banner: { phrase: phrase("banner.m4.grappleCut"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m4.grapple.cut", {
+            unitId: actor.id,
+            count: nextClock.grappleCount,
+          }),
+          "story",
+        ),
+      ];
+      set(mission4VerbPatch(state, nextClock, units, actor.id, logs, false));
+    },
+
+    shootMission4BargeKeg: () => {
+      const state = get();
+      if (!mission4Ready(state)) return;
+      const shooter = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!shooter || (shooter.detainedTurns ?? 0) > 0) return;
+      const step = shootBargeKeg(state.m4, state.grid, state.units, shooter);
+      if (!step) return;
+
+      const bargeTarget: GridCoord = {
+        x: Math.min(14, Math.max(4, state.m4.bargeX)),
+        y: 0,
+        z: BARGE_Z,
+      };
+      const newFacing = facingFromDelta(shooter.pos, bargeTarget, shooter.facing);
+      playGunshotSound(shooter.weapon.lockType === "wheellock");
+      playExplosionSound();
+      state.grid.addSmoke(
+        shooter.pos,
+        0,
+        gunfireSmokeTurns(state.grid, shooter.pos, state.weather),
+      );
+
+      const units = step.units.map((u) =>
+        u.id === shooter.id ? { ...u, facing: newFacing } : u,
+      );
+      const logs: CombatLogEntry[] = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m4.barge.kegHit", {
+            attackerId: shooter.id,
+            count: step.clock.bargeKegsRemaining,
+          }),
+          "crit",
+        ),
+      ];
+      if (step.splashVictimIds && step.splashVictimIds.length > 0) {
+        logs.push(
+          makeLog(
+            state.round,
+            "player",
+            phrase("log.m4.barge.kegSplash", { count: step.splashVictimIds.length }),
+            "alert",
+          ),
+        );
+        for (const vid of step.splashVictimIds) {
+          triggerUnitFx(vid, {
+            hit: true,
+            banner: { phrase: phrase("banner.m4.bargeHit"), tone: "hit" },
+          });
+        }
+      }
+      if (step.grappleSnapped) {
+        logs.push(makeLog(state.round, "player", phrase("log.m4.barge.kegSnap"), "story"));
+      }
+      if (step.flourIgnited) {
+        logs.push(makeLog(state.round, "player", phrase("log.m4.flour.ignite"), "alert"));
+      }
+      if (step.clock.bargeKegsRemaining <= 0) {
+        logs.push(makeLog(state.round, "player", phrase("log.m4.barge.sunk"), "story"));
+      }
+      triggerUnitFx(shooter.id, {
+        lunge: true,
+        banner: { phrase: phrase("banner.m4.bargeHit"), tone: "crit" },
+      });
+      get().triggerLightFlash({
+        kind: "blast",
+        coord: bargeTarget,
+        color: "#f97316",
+        intensity: 16,
+        radius: 14,
+        durationMs: 650,
+      });
+      const patch = mission4VerbPatch(
+        state,
+        step.clock,
+        units,
+        shooter.id,
+        logs,
+        Boolean(step.flourIgnited) || (step.splashVictimIds?.length ?? 0) > 0,
+        true,
+      );
+      set({
+        ...patch,
+        blastZones: [
+          ...state.blastZones.slice(-18),
+          {
+            id: nextFxId(),
+            coord: bargeTarget,
+            createdAt: performance.now(),
+            baseRadius: 1.8,
+            maxRadius: 4.8,
+            isExplosion: true,
+          },
+        ],
+      });
+    },
+
+    useMission4VinegarCompress: (targetId?: string) => {
+      const state = get();
+      if (!mission4Ready(state)) return;
+      const klara = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!klara || (klara.detainedTurns ?? 0) > 0) return;
+      const targets = getVinegarCompressTargets(state.m4, klara, state.units, state.grid);
+      const chosen =
+        (targetId ? targets.find((t) => t.id === targetId) : undefined) ?? targets[0];
+      if (!chosen) return;
+      const step = applyVinegarCompress(
+        state.m4,
+        state.grid,
+        state.units,
+        klara,
+        chosen.id,
+      );
+      if (!step) return;
+      const units = step.units.map((u) =>
+        u.id === klara.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playSpecialAbilitySound("protector_oath");
+      triggerUnitFx(chosen.id, {
+        banner: { phrase: phrase("banner.m4.compress"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m4.compress", {
+            attackerId: klara.id,
+            targetId: chosen.id,
+          }),
+          "buff",
+        ),
+      ];
+      set(mission4VerbPatch(state, step.clock, units, klara.id, logs, false, true));
+    },
+
+    douseMission4Fire: () => {
+      const state = get();
+      if (!mission4Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor || (actor.detainedTurns ?? 0) > 0) return;
+      const nextClock = douseMillFire(state.m4, state.grid, actor);
+      if (!nextClock) return;
+      const units = state.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m4.douse"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m4.fire.doused", { unitId: actor.id }),
+          "story",
+        ),
+      ];
+      set(mission4VerbPatch(state, nextClock, units, actor.id, logs, false, true));
+    },
+
+    toggleMission5Mirror: () => {
+      const state = get();
+      if (!mission5Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = applyMission5MirrorAction(actor, state.grid, state.m5);
+      if (!step) return;
+      const units = state.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playSpecialAbilitySound("klementinum_verdict");
+      triggerUnitFx(actor.id, {
+        banner: {
+          phrase:
+            step.action === "shuttered"
+              ? phrase("banner.m5.mirrorShutter")
+              : step.action === "lit"
+                ? phrase("banner.m5.mirrorLit")
+                : phrase("banner.m5.mirrorAlign", {
+                    progress: step.clock.mirrorAlignProgress,
+                  }),
+          tone: "buff",
+        },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          step.action === "shuttered"
+            ? phrase("log.m5.mirror.shutter", { unitId: actor.id })
+            : step.action === "lit"
+              ? phrase("log.m5.mirror.lit", { unitId: actor.id })
+              : phrase("log.m5.mirror.align", {
+                  unitId: actor.id,
+                  progress: step.clock.mirrorAlignProgress,
+                }),
+          "story",
+        ),
+      ];
+      set(mission5VerbPatch(state, step.clock, units, actor.id, logs, false));
+    },
+
+    ringMission5Bell: () => {
+      const state = get();
+      if (!mission5Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = applyMission5BellAction(actor, state.units, state.m5);
+      if (!step) return;
+      const units = step.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playSpecialAbilitySound("marshal_command");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m5.bell"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m5.bell.ring", {
+            unitId: actor.id,
+          }),
+          "story",
+        ),
+      ];
+      set(mission5VerbPatch(state, step.clock, units, actor.id, logs, false));
+    },
+
+    throwMission5Sandbag: (targetCoord?: GridCoord) => {
+      const state = get();
+      if (!mission5Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = applyMission5Sandbag(
+        actor,
+        state.grid,
+        state.units,
+        state.m5,
+        targetCoord,
+      );
+      if (!step) return;
+      const units = step.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playSpecialAbilitySound("protector_oath");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m5.sandbag"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m5.sandbag", {
+            unitId: actor.id,
+            x: step.target.x,
+            y: step.target.y,
+            z: step.target.z,
+            count: step.clearedSmokeTiles,
+          }),
+          "buff",
+        ),
+      ];
+      set(mission5VerbPatch(state, step.clock, units, actor.id, logs, false, true));
+    },
+
+    barricadeMission5Door: () => {
+      const state = get();
+      if (!mission5Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = applyMission5BarricadeDoor(actor, state.grid, state.m5);
+      if (!step) return;
+      const units = state.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m5.barricade"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m5.barricade.set", {
+            unitId: actor.id,
+            doorId: step.doorId,
+          }),
+          "story",
+        ),
+      ];
+      set(mission5VerbPatch(state, step.clock, units, actor.id, logs, true));
+    },
+
+    saveMission5Plates: () => {
+      const state = get();
+      if (!mission5Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = applyMission5SavePlates(actor, state.m5);
+      if (!step) return;
+      const units = state.units.map((u) =>
+        u.id === actor.id ? { ...u, ap: Math.max(0, u.ap - 1) } : u,
+      );
+      playSpecialAbilitySound("protector_oath");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m5.plates"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m5.plates.saved", { unitId: actor.id }),
+          "story",
+        ),
+      ];
+      set(mission5VerbPatch(state, step.clock, units, actor.id, logs, false));
+    },
+
+    pickUpMission6Petard: () => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = pickUpMission6Petard(state.m6, state.units, actor.id);
+      if (!step.ok) return;
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m6.petard"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.petard.pickup", { unitId: actor.id }),
+          "story",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    passMission6Petard: (targetId?: string) => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = passMission6Petard(state.m6, state.units, actor.id, targetId);
+      if (!step.recipientId) return;
+      playHitSound(false, 1);
+      triggerUnitFx(step.recipientId, {
+        banner: { phrase: phrase("banner.m6.petard"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.petard.pass", {
+            attackerId: actor.id,
+            targetId: step.recipientId,
+          }),
+          "story",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    plantOrArmMission6Petard: () => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = plantOrArmMission6Petard(state.m6, state.units, actor.id);
+      if (!step.action) return;
+      playSpecialAbilitySound(
+        step.action === "armed" ? "marshal_command" : "klementinum_verdict",
+      );
+      triggerUnitFx(actor.id, {
+        banner: {
+          phrase:
+            step.action === "armed"
+              ? phrase("banner.m6.armed")
+              : phrase("banner.m6.petard"),
+          tone: step.action === "armed" ? "crit" : "buff",
+        },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          step.action === "planted"
+            ? phrase("log.m6.petard.plant", { unitId: actor.id })
+            : step.action === "armed"
+              ? phrase("log.m6.petard.armed", { unitId: actor.id })
+              : phrase("log.m6.petard.armStep", {
+                  unitId: actor.id,
+                  progress: step.clock.petardFuseProgress,
+                }),
+          step.action === "armed" ? "alert" : "story",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    braceMission6Tunnel: () => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = braceMission6Tunnel(state.m6, state.units, actor.id);
+      if (!step.ok) return;
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m6.brace"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.brace", {
+            unitId: actor.id,
+            progress: step.clock.mineProgress,
+            required: step.clock.mineLimit,
+          }),
+          "story",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    rallyMission6Ranks: () => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = rallyMission6Ranks(state.m6, state.units, actor.id);
+      if (step.affectedCount <= 0) return;
+      playSpecialAbilitySound("marshal_command");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m6.rally"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.rally", {
+            unitId: actor.id,
+            count: step.affectedCount,
+          }),
+          "buff",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    ropeDropMission6: (targetFloor?: FloorLevel) => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = ropeDropMission6(
+        state.grid,
+        state.m6,
+        state.units,
+        actor.id,
+        targetFloor,
+      );
+      if (step.destFloor === null) return;
+      playSpecialAbilitySound("protector_oath");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m6.rope"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.ropeDrop", {
+            unitId: actor.id,
+            floor: step.destFloor,
+          }),
+          "story",
+        ),
+      ];
+      set({
+        ...mission6VerbPatch(state, step.clock, step.units, actor.id, logs, false),
+        activeFloor: step.destFloor,
+      });
+    },
+
+    breachMission6Bulkhead: () => {
+      const state = get();
+      if (!mission6Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = breachMission6Bulkhead(
+        state.grid,
+        state.m6,
+        state.units,
+        actor.id,
+      );
+      if (!step.ok) return;
+      playHitSound(true, 1);
+      triggerUnitFx(actor.id, {
+        lunge: true,
+        lungeKind: "melee",
+        banner: { phrase: phrase("banner.m6.bulkhead"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m6.bulkhead.breach", {
+            unitId: actor.id,
+            count: step.clearedSmokeTiles,
+          }),
+          "story",
+        ),
+      ];
+      set(mission6VerbPatch(state, step.clock, step.units, actor.id, logs, true, true));
+    },
+
+    pickUpMission7Codex: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = pickUpMission7Codex(state.m7, state.units, actor.id);
+      if (!step.ok || !step.codexId) return;
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.codexPickup"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.codex.pickup", {
+            unitId: actor.id,
+            names: codexDisplayName(step.codexId),
+          }),
+          "story",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    passMission7Codex: (targetId?: string) => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = passMission7Codex(state.m7, state.units, actor.id, targetId);
+      if (!step.recipientId || !step.codexId) return;
+      playHitSound(false, 1);
+      triggerUnitFx(step.recipientId, {
+        banner: { phrase: phrase("banner.m7.codexPass"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.codex.pass", {
+            attackerId: actor.id,
+            targetId: step.recipientId,
+            names: codexDisplayName(step.codexId),
+          }),
+          "story",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    secureMission7Codex: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = secureMission7Codex(state.m7, state.units, actor.id);
+      if (!step.ok || !step.codexId) return;
+      playSpecialAbilitySound("klementinum_verdict");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.codexSecure"), tone: "buff" },
+      });
+      const counts = countCodicesByStatus(step.clock);
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.codex.secure", {
+            unitId: actor.id,
+            names: codexDisplayName(step.codexId),
+            progress: counts.secured,
+          }),
+          "story",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
+
+    dropMission7Chandelier: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const beforeUnits = state.units;
+      const step = dropMission7Chandelier(state.grid, state.m7, beforeUnits, actor.id);
+      if (!step.ok) return;
+      playExplosionSound();
+      const nowTs = performance.now();
+      state.triggerLightFlash({
+        kind: "blast",
+        coord: CHANDELIER_IMPACT,
+        color: "#f97316",
+        intensity: 16,
+        radius: 14,
+        durationMs: 700,
+      });
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.chandelier"), tone: "crit" },
+      });
+      for (const vid of step.victimIds) {
+        const bUnit = beforeUnits.find((u) => u.id === vid);
+        const aUnit = step.units.find((u) => u.id === vid);
+        if (bUnit && aUnit) {
+          triggerUnitFx(vid, {
+            hit: true,
+            loss: buildUnitCombatLoss(bUnit, aUnit, {
+              attackerId: actor.id,
+              weaponId: "chandelier_drop",
+              hit: true,
+              critical: true,
+              misfired: false,
+              hitChance: 100,
+              durationMs: 1600,
+            }),
+            banner: { phrase: phrase("banner.m7.chandelier"), tone: "crit" },
+          });
+        }
+      }
+      const logs: CombatLogEntry[] = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.chandelier.drop", {
+            unitId: actor.id,
+            count: step.victimIds.length,
+          }),
+          "crit",
+        ),
+      ];
+      for (const cid of step.droppedCodexIds) {
+        logs.push(
+          makeLog(
+            state.round,
+            "player",
+            phrase("log.m7.codex.knockback", {
+              unitId: actor.id,
+              names: codexDisplayName(cid),
+            }),
+            "story",
+          ),
+        );
+      }
+      set({
+        ...mission7VerbPatch(state, step.clock, step.units, actor.id, logs, true, true),
+        combatIntensity: state.combatIntensity + 3,
+        blastZones: [
+          ...state.blastZones.slice(-16),
+          {
+            id: nextFxId(),
+            coord: CHANDELIER_IMPACT,
+            createdAt: nowTs,
+            baseRadius: 3.0,
+            maxRadius: 8.2,
+            isExplosion: true,
+          },
+        ],
+      });
+    },
+
+    openMission7Window: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = openMission7Window(state.grid, state.m7, state.units, actor.id);
+      if (!step.ok) return;
+      playSpecialAbilitySound("protector_oath");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.window"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.window.open", {
+            unitId: actor.id,
+            count: step.clearedSmokeTiles,
+          }),
+          "story",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, false, true));
+    },
+
+    boltMission7Door: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = boltMission7Door(state.grid, state.m7, state.units, actor.id);
+      if (!step.ok || !step.boltedDoorId) return;
+      playHitSound(false, 1);
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.bolt"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.door.bolted", {
+            unitId: actor.id,
+            doorId: step.boltedDoorId,
+          }),
+          "story",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, true));
+    },
+
+    inspireMission7Scholars: () => {
+      const state = get();
+      if (!mission7Ready(state)) return;
+      const actor = state.units.find((u) => u.id === state.selectedUnitId);
+      if (!actor) return;
+      const step = inspireMission7Scholars(state.m7, state.units, actor.id);
+      if (step.affectedCount <= 0) return;
+      playSpecialAbilitySound("marshal_command");
+      triggerUnitFx(actor.id, {
+        banner: { phrase: phrase("banner.m7.inspire"), tone: "buff" },
+      });
+      const logs = [
+        makeLog(
+          state.round,
+          "player",
+          phrase("log.m7.inspire", {
+            unitId: actor.id,
+            count: step.affectedCount,
+          }),
+          "buff",
+        ),
+      ];
+      set(mission7VerbPatch(state, step.clock, step.units, actor.id, logs, false));
+    },
   };
 });
-
 
 subscribeLocale(() => {
   relabelCatalogs();
   useGameStore.setState((state) => {
     state.grid.applyLocaleLabels();
-    const units = state.units.map((unit) => projectUnit(unit));
+    const units = state.units.map((unit) => {
+      const projected = projectUnit(unit);
+      return unit.shortName ? { ...projected, shortName: unit.shortName } : projected;
+    });
     const derived = deriveSelectionData(
       state.grid,
       units,
@@ -3500,6 +4623,7 @@ subscribeLocale(() => {
       state.blastZones,
       state.fogOfWarEnabled,
       state.scenario,
+      state.m5,
     );
     return {
       units: derived.units,

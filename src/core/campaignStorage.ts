@@ -33,6 +33,8 @@ export function loadCampaign(storage: CampaignStorage | undefined): CampaignStat
     return {
       oath: parsed.oath ? { havel: parsed.oath.havel, ondrej: parsed.oath.ondrej } : null,
       mission1SurvivorId: parsed.mission1SurvivorId,
+      mission3SilentBattery: parsed.mission3SilentBattery === true ? true : undefined,
+      mission6CountermineHeld: parsed.mission6CountermineHeld === true ? true : undefined,
     };
   } catch {
     return blank();

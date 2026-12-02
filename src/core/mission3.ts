@@ -103,6 +103,10 @@ export interface CampaignState {
   } | null;
   /** Mission 1 Iron Vigil hero id, if that night produced a survivor. Never spawned here. */
   mission1SurvivorId: string | null;
+  /** Mission 3 clean victory (0 powder carts delivered): slows Swedish mining in Mission 6 (mineLimit 5). */
+  mission3SilentBattery?: boolean;
+  /** Mission 6 victory at the Horse Gate: gives Bohuslav Balbín advance warning in Mission 7 (+1 grenade for Kašpar & bolted north portal). */
+  mission6CountermineHeld?: boolean;
 }
 
 export const TITLE_PRESET_OATH = {

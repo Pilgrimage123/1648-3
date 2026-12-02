@@ -34,6 +34,30 @@ import {
   type Mission3Clock,
   type Mission3Loss,
 } from "../core/mission3";
+import {
+  judgeMission4,
+  type Mission4Clock,
+  type Mission4Loss,
+  type Mission4Victory,
+} from "../core/mission4";
+import {
+  getMission5MirrorDynamicLights,
+  judgeMission5,
+  type Mission5Clock,
+  type Mission5Loss,
+} from "../core/mission5";
+import {
+  judgeMission6,
+  type Mission6Clock,
+  type Mission6Loss,
+  type Mission6VictoryReason,
+} from "../core/mission6";
+import {
+  judgeMission7,
+  type Mission7Clock,
+  type Mission7Loss,
+  type Mission7VictoryReason,
+} from "../core/mission7";
 import type {
   AttackOutcome,
   BuffId,
@@ -148,12 +172,221 @@ export function withSilenceRound(
   return after;
 }
 
+export function mission4LossPhrase(
+  loss: Mission4Loss,
+): "log.m4.loss.burned" | "log.m4.loss.sipek" | "log.m4.loss.wiped" {
+  if (loss === "mill_burned") {
+    return "log.m4.loss.burned";
+  }
+  if (loss === "wiped") return "log.m4.loss.wiped";
+  return "log.m4.loss.sipek";
+}
+
+export function mission4VictoryPhrase(
+  reason: Mission4Victory,
+): "log.m4.victory.flood" | "log.m4.victory.barge" {
+  return reason === "barge_sunk" ? "log.m4.victory.barge" : "log.m4.victory.flood";
+}
+
+export function mission4OutcomeLog(
+  round: number,
+  judged: {
+    outcome: "ongoing" | "victory" | "defeat";
+    victoryReason: Mission4Victory;
+    loss: Mission4Loss;
+  },
+): CombatLogEntry {
+  const victory = judged.outcome === "victory";
+  return makeLog(
+    round,
+    victory ? "player" : "enemy",
+    phrase(
+      victory
+        ? mission4VictoryPhrase(judged.victoryReason)
+        : mission4LossPhrase(judged.loss ?? "sipek"),
+    ),
+    victory ? "story" : "alert",
+  );
+}
+
+export function mission4Ready(
+  state: GameStoreState,
+): state is GameStoreState & { m4: Mission4Clock } {
+  return (
+    state.scenario === "mission4" &&
+    state.m4 !== null &&
+    !state.isBusy &&
+    state.turn === "player" &&
+    state.outcome === "ongoing"
+  );
+}
+
+export function mission5LossPhrase(
+  loss: Mission5Loss,
+): "log.m5.loss.press" | "log.m5.loss.tadeas" | "log.m5.loss.wiped" {
+  if (loss === "press_burned") return "log.m5.loss.press";
+  if (loss === "wiped") return "log.m5.loss.wiped";
+  return "log.m5.loss.tadeas";
+}
+
+export function mission5VictoryPhrase(
+  reason: "letna_silenced" | "klementinum_held" | null | undefined,
+): "log.m5.victory.letna" | "log.m5.victory.held" {
+  return reason === "klementinum_held"
+    ? "log.m5.victory.held"
+    : "log.m5.victory.letna";
+}
+
+export function mission5OutcomeLog(
+  round: number,
+  judged: {
+    outcome: "ongoing" | "victory" | "defeat";
+    victoryReason?: "letna_silenced" | "klementinum_held" | null;
+    loss?: Mission5Loss;
+  },
+): CombatLogEntry {
+  const victory = judged.outcome === "victory";
+  return makeLog(
+    round,
+    victory ? "player" : "enemy",
+    phrase(
+      victory
+        ? mission5VictoryPhrase(judged.victoryReason)
+        : mission5LossPhrase(judged.loss ?? "tadeas"),
+    ),
+    victory ? "story" : "alert",
+  );
+}
+
+export function mission5Ready(
+  state: GameStoreState,
+): state is GameStoreState & { m5: Mission5Clock } {
+  return (
+    state.scenario === "mission5" &&
+    state.m5 !== null &&
+    !state.isBusy &&
+    state.turn === "player" &&
+    state.outcome === "ongoing"
+  );
+}
+
+export function mission6LossPhrase(
+  loss: Mission6Loss,
+): "log.m6.loss.collapsed" | "log.m6.loss.krystof" | "log.m6.loss.wiped" {
+  if (loss === "wall_collapsed") return "log.m6.loss.collapsed";
+  if (loss === "wiped") return "log.m6.loss.wiped";
+  return "log.m6.loss.krystof";
+}
+
+export function mission6VictoryPhrase(
+  reason: Mission6VictoryReason | undefined,
+): "log.m6.victory.sealed" | "log.m6.victory.held" {
+  return reason === "breach_held"
+    ? "log.m6.victory.held"
+    : "log.m6.victory.sealed";
+}
+
+export function mission6OutcomeLog(
+  round: number,
+  judged: {
+    outcome: "ongoing" | "victory" | "defeat";
+    victoryReason?: Mission6VictoryReason;
+    loss?: Mission6Loss;
+  },
+): CombatLogEntry {
+  const victory = judged.outcome === "victory";
+  return makeLog(
+    round,
+    victory ? "player" : "enemy",
+    phrase(
+      victory
+        ? mission6VictoryPhrase(judged.victoryReason)
+        : mission6LossPhrase(judged.loss ?? "krystof"),
+    ),
+    victory ? "story" : "alert",
+  );
+}
+
+export function mission6Ready(
+  state: GameStoreState,
+): state is GameStoreState & { m6: Mission6Clock } {
+  return (
+    state.scenario === "mission6" &&
+    state.m6 !== null &&
+    !state.isBusy &&
+    state.turn === "player" &&
+    state.outcome === "ongoing"
+  );
+}
+
+export function mission7LossPhrase(
+  loss: Mission7Loss,
+): "log.m7.loss.stolen" | "log.m7.loss.balbin" | "log.m7.loss.wiped" {
+  if (loss === "codices_stolen") return "log.m7.loss.stolen";
+  if (loss === "wiped") return "log.m7.loss.wiped";
+  return "log.m7.loss.balbin";
+}
+
+export function mission7VictoryPhrase(
+  reason: Mission7VictoryReason | undefined,
+): "log.m7.victory.sealed" | "log.m7.victory.routed" {
+  return reason === "plunderers_routed"
+    ? "log.m7.victory.routed"
+    : "log.m7.victory.sealed";
+}
+
+export function mission7OutcomeLog(
+  round: number,
+  judged: {
+    outcome: "ongoing" | "victory" | "defeat";
+    victoryReason?: Mission7VictoryReason;
+    loss?: Mission7Loss;
+  },
+): CombatLogEntry {
+  const victory = judged.outcome === "victory";
+  return makeLog(
+    round,
+    victory ? "player" : "enemy",
+    phrase(
+      victory
+        ? mission7VictoryPhrase(judged.victoryReason)
+        : mission7LossPhrase(judged.loss ?? "balbin"),
+    ),
+    victory ? "story" : "alert",
+  );
+}
+
+export function mission7Ready(
+  state: GameStoreState,
+): state is GameStoreState & { m7: Mission7Clock } {
+  return (
+    state.scenario === "mission7" &&
+    state.m7 !== null &&
+    !state.isBusy &&
+    state.turn === "player" &&
+    state.outcome === "ongoing"
+  );
+}
+
 export function appendVictoryLog(
   combatLog: CombatLogEntry[],
   round: number,
   outcomeCheck: {
     outcome: "ongoing" | "victory" | "defeat";
-    victoryReason: "boat_escape" | "annihilation" | "portcullis" | "skiff" | null;
+    victoryReason:
+      | "boat_escape"
+      | "annihilation"
+      | "portcullis"
+      | "skiff"
+      | "weir_flood"
+      | "barge_sunk"
+      | "letna_silenced"
+      | "klementinum_held"
+      | "countermine_sealed"
+      | "breach_held"
+      | "codices_sealed"
+      | "plunderers_routed"
+      | null;
   },
   m3Deliveries?: number,
 ): CombatLogEntry[] {
@@ -165,7 +398,23 @@ export function appendVictoryLog(
         ? phrase("log.m2.victory")
         : outcomeCheck.victoryReason === "skiff"
           ? phrase(mission3VictoryPhrase(m3Deliveries ?? 0))
-          : phrase("log.victory.annihilation");
+          : outcomeCheck.victoryReason === "weir_flood"
+            ? phrase("log.m4.victory.flood")
+            : outcomeCheck.victoryReason === "barge_sunk"
+              ? phrase("log.m4.victory.barge")
+              : outcomeCheck.victoryReason === "letna_silenced"
+                ? phrase("log.m5.victory.letna")
+                : outcomeCheck.victoryReason === "klementinum_held"
+                  ? phrase("log.m5.victory.held")
+                  : outcomeCheck.victoryReason === "countermine_sealed"
+                    ? phrase("log.m6.victory.sealed")
+                    : outcomeCheck.victoryReason === "breach_held"
+                      ? phrase("log.m6.victory.held")
+                      : outcomeCheck.victoryReason === "codices_sealed"
+                        ? phrase("log.m7.victory.sealed")
+                        : outcomeCheck.victoryReason === "plunderers_routed"
+                          ? phrase("log.m7.victory.routed")
+                          : phrase("log.victory.annihilation");
   return [...combatLog, makeLog(round, "player", victoryMsg, "story")];
 }
 
@@ -644,11 +893,19 @@ export function findNextAvailablePlayerUnit(
   return currentUnit ?? playerUnits[0] ?? null;
 }
 
-export function extractDynamicLights(blastZones: BlastZoneEvent[]): DynamicLightSource[] {
-  return blastZones.slice(-8).map((bz) => ({
+export function extractDynamicLights(
+  blastZones: BlastZoneEvent[],
+  scenario?: ScenarioId,
+  m5?: Mission5Clock | null,
+): DynamicLightSource[] {
+  const base: DynamicLightSource[] = blastZones.slice(-8).map((bz) => ({
     coord: bz.coord,
     radius: bz.isExplosion ? 2.8 : 1.8,
   }));
+  if (scenario === "mission5" && m5) {
+    return [...base, ...getMission5MirrorDynamicLights(m5)];
+  }
+  return base;
 }
 
 export function deriveSelectionData(
@@ -661,11 +918,12 @@ export function deriveSelectionData(
   blastZones: BlastZoneEvent[] = [],
   fogOfWarEnabled = true,
   scenario?: ScenarioId,
+  m5?: Mission5Clock | null,
 ) {
   const syncedUnits = syncColloredoMobility(units);
   const baseExplored =
     prevExploredCoords ?? createInitialExploredCoords(grid, scenario);
-  const dynamicLights = extractDynamicLights(blastZones);
+  const dynamicLights = extractDynamicLights(blastZones, scenario, m5);
   const fogSnapshot = computeFogOfWar(
     grid,
     syncedUnits,
@@ -756,16 +1014,236 @@ export function mission3VerbPatch(
   };
 }
 
+export function mission4VerbPatch(
+  state: GameStoreState,
+  nextClock: Mission4Clock,
+  units: UnitData[],
+  selectedId: string,
+  logs: CombatLogEntry[],
+  gridMutated: boolean,
+  smokeMutated = false,
+): Partial<GameStoreState> {
+  const judged = judgeMission4(nextClock, units);
+  const derived = deriveSelectionData(
+    state.grid,
+    units,
+    selectedId,
+    state.weather,
+    state.selectedTargetId,
+    state.fogSnapshot.exploredCoords,
+    state.blastZones,
+    state.fogOfWarEnabled,
+    state.scenario,
+  );
+  const outcomeLogs =
+    judged.outcome === "ongoing" ? [] : [mission4OutcomeLog(state.round, judged)];
+  return {
+    m4: { ...nextClock, loss: judged.loss },
+    outcome: judged.outcome,
+    victoryReason: judged.victoryReason,
+    defeatReason: null,
+    units: derived.units,
+    reachableTiles: derived.reachableTiles,
+    visibleTargets: derived.visibleTargets,
+    visibleMeleeTargets: derived.visibleMeleeTargets,
+    selectedTargetId: derived.selectedTargetId,
+    fogSnapshot: derived.fogSnapshot,
+    actionMode: "move",
+    hoveredPath: [],
+    combatLog: [...state.combatLog, ...logs, ...outcomeLogs],
+    ...(gridMutated ? { gridVersion: state.gridVersion + 1 } : {}),
+    ...(smokeMutated ? { smokeVersion: state.smokeVersion + 1 } : {}),
+  };
+}
+
+export function mission5VerbPatch(
+  state: GameStoreState,
+  nextClock: Mission5Clock,
+  units: UnitData[],
+  selectedId: string,
+  logs: CombatLogEntry[],
+  gridMutated: boolean,
+  smokeMutated = false,
+): Partial<GameStoreState> {
+  const judged = judgeMission5(nextClock, units);
+  const derived = deriveSelectionData(
+    state.grid,
+    units,
+    selectedId,
+    state.weather,
+    state.selectedTargetId,
+    state.fogSnapshot.exploredCoords,
+    state.blastZones,
+    state.fogOfWarEnabled,
+    state.scenario,
+    nextClock,
+  );
+  const outcomeLogs =
+    judged.outcome === "ongoing" ? [] : [mission5OutcomeLog(state.round, judged)];
+  return {
+    m5: { ...nextClock, loss: judged.loss ?? null },
+    outcome: judged.outcome,
+    victoryReason: judged.victoryReason ?? null,
+    defeatReason: null,
+    units: derived.units,
+    reachableTiles: derived.reachableTiles,
+    visibleTargets: derived.visibleTargets,
+    visibleMeleeTargets: derived.visibleMeleeTargets,
+    selectedTargetId: derived.selectedTargetId,
+    fogSnapshot: derived.fogSnapshot,
+    actionMode: "move",
+    hoveredPath: [],
+    combatLog: [...state.combatLog, ...logs, ...outcomeLogs],
+    ...(gridMutated ? { gridVersion: state.gridVersion + 1 } : {}),
+    ...(smokeMutated ? { smokeVersion: state.smokeVersion + 1 } : {}),
+  };
+}
+
+export function mission6VerbPatch(
+  state: GameStoreState,
+  nextClock: Mission6Clock,
+  units: UnitData[],
+  selectedId: string,
+  logs: CombatLogEntry[],
+  gridMutated: boolean,
+  smokeMutated = false,
+): Partial<GameStoreState> {
+  const judged = judgeMission6(nextClock, units);
+  const derived = deriveSelectionData(
+    state.grid,
+    units,
+    selectedId,
+    state.weather,
+    state.selectedTargetId,
+    state.fogSnapshot.exploredCoords,
+    state.blastZones,
+    state.fogOfWarEnabled,
+    state.scenario,
+    state.m5,
+  );
+  const outcomeLogs =
+    judged.outcome === "ongoing" ? [] : [mission6OutcomeLog(state.round, judged)];
+  return {
+    m6: { ...nextClock, loss: judged.loss ?? null },
+    outcome: judged.outcome,
+    victoryReason: judged.victoryReason ?? null,
+    defeatReason: null,
+    units: derived.units,
+    reachableTiles: derived.reachableTiles,
+    visibleTargets: derived.visibleTargets,
+    visibleMeleeTargets: derived.visibleMeleeTargets,
+    selectedTargetId: derived.selectedTargetId,
+    fogSnapshot: derived.fogSnapshot,
+    actionMode: "move",
+    hoveredPath: [],
+    combatLog: [...state.combatLog, ...logs, ...outcomeLogs],
+    ...(gridMutated ? { gridVersion: state.gridVersion + 1 } : {}),
+    ...(smokeMutated ? { smokeVersion: state.smokeVersion + 1 } : {}),
+  };
+}
+
+export function mission7VerbPatch(
+  state: GameStoreState,
+  nextClock: Mission7Clock,
+  units: UnitData[],
+  selectedId: string,
+  logs: CombatLogEntry[],
+  gridMutated: boolean,
+  smokeMutated = false,
+): Partial<GameStoreState> {
+  const judged = judgeMission7(nextClock, units);
+  const derived = deriveSelectionData(
+    state.grid,
+    units,
+    selectedId,
+    state.weather,
+    state.selectedTargetId,
+    state.fogSnapshot.exploredCoords,
+    state.blastZones,
+    state.fogOfWarEnabled,
+    state.scenario,
+    state.m5,
+  );
+  const outcomeLogs =
+    judged.outcome === "ongoing" ? [] : [mission7OutcomeLog(state.round, judged)];
+  return {
+    m7: { ...nextClock, loss: judged.loss ?? null },
+    outcome: judged.outcome,
+    victoryReason: judged.victoryReason ?? null,
+    defeatReason: null,
+    units: derived.units,
+    reachableTiles: derived.reachableTiles,
+    visibleTargets: derived.visibleTargets,
+    visibleMeleeTargets: derived.visibleMeleeTargets,
+    selectedTargetId: derived.selectedTargetId,
+    fogSnapshot: derived.fogSnapshot,
+    actionMode: "move",
+    hoveredPath: [],
+    combatLog: [...state.combatLog, ...logs, ...outcomeLogs],
+    ...(gridMutated ? { gridVersion: state.gridVersion + 1 } : {}),
+    ...(smokeMutated ? { smokeVersion: state.smokeVersion + 1 } : {}),
+  };
+}
+
 export function checkMissionOutcome(
   grid: GridSystem,
   units: UnitData[],
   m2: Mission2Clock | null = null,
   m3: Mission3Clock | null = null,
+  m4: Mission4Clock | null = null,
+  m5: Mission5Clock | null = null,
+  m6: Mission6Clock | null = null,
+  m7: Mission7Clock | null = null,
 ): {
   outcome: "ongoing" | "victory" | "defeat";
-  victoryReason: "boat_escape" | "annihilation" | "portcullis" | "skiff" | null;
+  victoryReason:
+    | "boat_escape"
+    | "annihilation"
+    | "portcullis"
+    | "skiff"
+    | "weir_flood"
+    | "barge_sunk"
+    | "letna_silenced"
+    | "klementinum_held"
+    | "countermine_sealed"
+    | "breach_held"
+    | "codices_sealed"
+    | "plunderers_routed"
+    | null;
   defeatReason: CaptureReason | null;
 } {
+  if (m7) {
+    const judged = judgeMission7(m7, units);
+    return {
+      outcome: judged.outcome,
+      victoryReason: judged.victoryReason ?? null,
+      defeatReason: null,
+    };
+  }
+  if (m6) {
+    const judged = judgeMission6(m6, units);
+    return {
+      outcome: judged.outcome,
+      victoryReason: judged.victoryReason ?? null,
+      defeatReason: null,
+    };
+  }
+  if (m5) {
+    const judged = judgeMission5(m5, units);
+    return {
+      outcome: judged.outcome,
+      victoryReason: judged.victoryReason ?? null,
+      defeatReason: null,
+    };
+  }
+  if (m4) {
+    const judged = judgeMission4(m4, units);
+    return {
+      outcome: judged.outcome,
+      victoryReason: judged.victoryReason,
+      defeatReason: null,
+    };
+  }
   if (m3) {
     const judged = judgeMission3(m3, units);
     return {

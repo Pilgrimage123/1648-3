@@ -163,6 +163,59 @@ export function evalRoofParapetCover(
     return "none";
   }
 
+  if (kind === "klementinum") {
+    // Mission 5: Klementinum Cloister Gallery (P1) & Astronomical Observatory (P2)
+    if (c.y === 1) {
+      // Inner courtyard balustrade overlooking the open 6x5 vertical light shaft (x: 9..14, z: 11..15)
+      if (c.z === 10 && c.x >= 9 && c.x <= 14 && dir === "S") return "half";
+      if (c.z === 16 && c.x >= 9 && c.x <= 14 && dir === "N") return "half";
+      if (c.x === 8 && c.z >= 11 && c.z <= 15 && dir === "E") return "half";
+      if (c.x === 15 && c.z >= 11 && c.z <= 15 && dir === "W") return "half";
+    }
+    if (c.y === 2) {
+      // Open-sky Observatory & Belfry stone parapet (x: 9..15, z: 16..19)
+      if (c.x >= 9 && c.x <= 15 && c.z >= 16 && c.z <= 19) {
+        if (c.z === 16 && dir === "N") return "half";
+        if (c.z === 19 && dir === "S") return "half";
+        if (c.x === 9 && dir === "W") return "half";
+        if (c.x === 15 && dir === "E") return "half";
+      }
+    }
+    return "none";
+  }
+
+  if (kind === "horse-gate") {
+    // Mission 6: Horse Gate retrenchment rampart (P1) & bastion watchtower (P2)
+    if (c.y === 1) {
+      if (c.z === 12 && c.x >= 6 && c.x <= 18 && dir === "N") return "half";
+      if (c.x === 18 && c.z >= 12 && c.z <= 19 && dir === "E") return "half";
+      if (c.z === 19 && c.x >= 10 && c.x <= 18 && dir === "S") return "half";
+    }
+    if (c.y === 2 && c.x >= 7 && c.x <= 10 && c.z >= 12 && c.z <= 14) {
+      if (c.z === 12 && dir === "N") return "half";
+      if (c.z === 14 && dir === "S") return "half";
+      if (c.x === 7 && dir === "W") return "half";
+      if (c.x === 10 && dir === "E") return "half";
+    }
+    return "none";
+  }
+
+  if (kind === "klementinum-library") {
+    // Mission 7: Monumental Klementinum Baroque Library — P1 wrap-around scholars' gallery balustrade
+    // overlooking the open two-story central nave light-well (x: 8..15, z: 8..19) + P2 clerestory catwalk.
+    if (c.y === 1) {
+      if (c.x === 7 && c.z >= 8 && c.z <= 19 && dir === "E") return "half";
+      if (c.x === 16 && c.z >= 8 && c.z <= 19 && dir === "W") return "half";
+      if (c.z === 7 && c.x >= 8 && c.x <= 15 && dir === "S") return "half";
+      if (c.z === 20 && c.x >= 8 && c.x <= 15 && dir === "N") return "half";
+    }
+    if (c.y === 2 && c.x >= 6 && c.x <= 17 && c.z >= 12 && c.z <= 14) {
+      if (c.z === 12 && dir === "N") return "half";
+      if (c.z === 14 && dir === "S") return "half";
+    }
+    return "none";
+  }
+
   if (kind === "bridge") {
     // Mission 2: Charles Bridge outer stone parapets (x: 1..9, z: 11 N & z: 16 S)
     if (c.y === 0 && c.x >= 1 && c.x <= 9) {
@@ -439,7 +492,10 @@ export class GridSystem {
       c.z < 15 &&
       c.y === 0 &&
       this.instanceRoofKind !== "powder-yard" &&
-      this.instanceRoofKind !== "mill"
+      this.instanceRoofKind !== "mill" &&
+      this.instanceRoofKind !== "klementinum" &&
+      this.instanceRoofKind !== "horse-gate" &&
+      this.instanceRoofKind !== "klementinum-library"
     ) {
       tile.surface = "rubble";
     }
@@ -1019,7 +1075,13 @@ export function createInitialGrid(): GridSystem {
   return grid;
 }
 
-export type RoofKind = "bridge" | "powder-yard" | "mill";
+export type RoofKind =
+  | "bridge"
+  | "powder-yard"
+  | "mill"
+  | "klementinum"
+  | "horse-gate"
+  | "klementinum-library";
 
 export function evalEnclosedRoofedCoord(
   mask: ((x: number, y: number, z: number) => boolean) | null,
@@ -1355,6 +1417,216 @@ export const WEAPON_CATALOG: Record<string, WeaponStats> = {
     mobilityPenalty: 2,
     overwatchMode: "full_360",
   },
+  tadeas_wheellock_pistol: {
+    id: "tadeas_wheellock_pistol",
+    name: "Kolečková pistole matematika",
+    lockType: "wheellock",
+    minDamage: 5,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 15,
+    baseAccuracy: 66,
+    falloffPerTile: 5,
+    pointBlankRange: 4,
+    optimalRange: 7,
+    maxRange: 12,
+    armorPierce: 2,
+    armorShred: 0,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 0,
+    isPistol: true,
+    overwatchMode: "full_360",
+  },
+  elias_rifled_carbine: {
+    id: "elias_rifled_carbine",
+    name: "Drážkovaná karabina optika",
+    lockType: "wheellock",
+    minDamage: 6,
+    maxDamage: 9,
+    critBonusDamage: 4,
+    critBonusMaxDamage: 5,
+    baseCritChance: 20,
+    baseAccuracy: 70,
+    falloffPerTile: 3,
+    pointBlankRange: 4,
+    optimalRange: 9,
+    maxRange: 16,
+    armorPierce: 2,
+    armorShred: 1,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 1,
+    overwatchMode: "full_360",
+  },
+  barbora_wheellock_carbine: {
+    id: "barbora_wheellock_carbine",
+    name: "Kolečková karabina tiskařky",
+    lockType: "wheellock",
+    minDamage: 4,
+    maxDamage: 6,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 14,
+    baseAccuracy: 66,
+    falloffPerTile: 4,
+    pointBlankRange: 4,
+    optimalRange: 8,
+    maxRange: 13,
+    armorPierce: 1,
+    armorShred: 1,
+    baseMisfireChance: 4,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 0,
+    overwatchMode: "full_360",
+  },
+  krystof_cavalry_pistol: {
+    id: "krystof_cavalry_pistol",
+    name: "Těžká jezdecká kolečková pistole",
+    lockType: "wheellock",
+    minDamage: 6,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 16,
+    baseAccuracy: 66,
+    falloffPerTile: 5,
+    pointBlankRange: 4,
+    optimalRange: 6,
+    maxRange: 12,
+    armorPierce: 2,
+    armorShred: 1,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 0,
+    isPistol: true,
+    overwatchMode: "full_360",
+  },
+  ludvik_wheellock_carbine: {
+    id: "ludvik_wheellock_carbine",
+    name: "Krátká kolečková karabina zvonaře",
+    lockType: "wheellock",
+    minDamage: 5,
+    maxDamage: 7,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 14,
+    baseAccuracy: 64,
+    falloffPerTile: 4,
+    pointBlankRange: 4,
+    optimalRange: 7,
+    maxRange: 13,
+    armorPierce: 1,
+    armorShred: 1,
+    baseMisfireChance: 4,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 1,
+    overwatchMode: "full_360",
+  },
+  dorota_jaeger_stutzen: {
+    id: "dorota_jaeger_stutzen",
+    name: "Drážkovaná lovecká štucna",
+    lockType: "wheellock",
+    minDamage: 6,
+    maxDamage: 9,
+    critBonusDamage: 4,
+    critBonusMaxDamage: 5,
+    baseCritChance: 20,
+    baseAccuracy: 74,
+    falloffPerTile: 3,
+    pointBlankRange: 4,
+    optimalRange: 10,
+    maxRange: 17,
+    armorPierce: 2,
+    armorShred: 1,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 1,
+    overwatchMode: "full_360",
+  },
+  balbin_wheellock_pistol: {
+    id: "balbin_wheellock_pistol",
+    name: "Kolejní kolečková pistole",
+    lockType: "wheellock",
+    minDamage: 6,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 16,
+    baseAccuracy: 68,
+    falloffPerTile: 5,
+    pointBlankRange: 4,
+    optimalRange: 6,
+    maxRange: 13,
+    armorPierce: 2,
+    armorShred: 1,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 0,
+    isPistol: true,
+    overwatchMode: "full_360",
+  },
+  kaspar_library_carbine: {
+    id: "kaspar_library_carbine",
+    name: "Knihařova kolečková karabina",
+    lockType: "wheellock",
+    minDamage: 6,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    critBonusMaxDamage: 4,
+    baseCritChance: 15,
+    baseAccuracy: 66,
+    falloffPerTile: 4,
+    pointBlankRange: 4,
+    optimalRange: 7,
+    maxRange: 13,
+    armorPierce: 1,
+    armorShred: 2,
+    baseMisfireChance: 3,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 1,
+    overwatchMode: "full_360",
+  },
+  veronika_gallery_rifle: {
+    id: "veronika_gallery_rifle",
+    name: "Česká kolečková terčovnice",
+    lockType: "wheellock",
+    minDamage: 7,
+    maxDamage: 10,
+    critBonusDamage: 4,
+    critBonusMaxDamage: 5,
+    baseCritChance: 22,
+    baseAccuracy: 74,
+    falloffPerTile: 3,
+    pointBlankRange: 4,
+    optimalRange: 11,
+    maxRange: 19,
+    armorPierce: 2,
+    armorShred: 1,
+    baseMisfireChance: 2,
+    supportsRestFork: false,
+    fireApCost: 1,
+    reloadApCost: 2,
+    mobilityPenalty: 1,
+    overwatchMode: "full_360",
+  },
 };
 
 /**
@@ -1503,6 +1775,135 @@ export const MELEE_CATALOG: Record<string, MeleeWeaponStats> = {
     stunChance: 25,
     description:
       "Těžké kladivo vodárenského podkováře: drtí ocelový kyrys, otřese protivníkem a přesekne kotevní hák.",
+  },
+  compass_rapier: {
+    id: "compass_rapier",
+    name: "Kružítkový kord matematika",
+    kind: "sword",
+    minDamage: 4,
+    maxDamage: 6,
+    critBonusDamage: 2,
+    baseCritChance: 16,
+    baseAccuracy: 86,
+    armorPierce: 1,
+    armorShred: 0,
+    description:
+      "Štíhlý městský kord Magistra Tadeáše Krumlovského pro obranu na ochozu hvězdárny.",
+  },
+  lens_dagger: {
+    id: "lens_dagger",
+    name: "Optický nůž brusiče",
+    kind: "dagger",
+    minDamage: 3,
+    maxDamage: 5,
+    critBonusDamage: 2,
+    baseCritChance: 16,
+    baseAccuracy: 88,
+    armorPierce: 1,
+    armorShred: 0,
+    description: "Přesná krátká čepel brusiče čoček pro boj zblízka.",
+  },
+  press_iron_bar: {
+    id: "press_iron_bar",
+    name: "Železná páka tiskařského lisu",
+    kind: "polearm",
+    minDamage: 5,
+    maxDamage: 7,
+    critBonusDamage: 2,
+    baseCritChance: 14,
+    baseAccuracy: 84,
+    armorPierce: 1,
+    armorShred: 1,
+    stunChance: 30,
+    description:
+      "Těžká železná páka z klementinského lisu: omračuje (30 %) a odhodí útočníka o 1 pole zpět.",
+  },
+  imperial_broadsword: {
+    id: "imperial_broadsword",
+    name: "Císařský palaš",
+    kind: "sword",
+    minDamage: 6,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    baseCritChance: 18,
+    baseAccuracy: 86,
+    armorPierce: 2,
+    armorShred: 1,
+    description:
+      "Těžký jízdní palaš Hejtmana Kryštofa z Bukova prorážející švédský kyrys v průlomu.",
+  },
+  bell_crowbar: {
+    id: "bell_crowbar",
+    name: "Železné zvonařské páčidlo",
+    kind: "polearm",
+    minDamage: 5,
+    maxDamage: 7,
+    critBonusDamage: 2,
+    baseCritChance: 15,
+    baseAccuracy: 85,
+    armorPierce: 1,
+    armorShred: 2,
+    stunChance: 25,
+    description:
+      "Kované páčidlo Ludvíka Zvonaře: láme zbroj, odhodí švédské minéry o 1 pole zpět a páčí výdřevu.",
+  },
+  raftsman_knife: {
+    id: "raftsman_knife",
+    name: "Vorařský nůž",
+    kind: "dagger",
+    minDamage: 4,
+    maxDamage: 6,
+    critBonusDamage: 2,
+    baseCritChance: 18,
+    baseAccuracy: 88,
+    armorPierce: 1,
+    armorShred: 0,
+    description:
+      "Silný podskalský vorařský nůž na provazy i rychlou sebeobranu na hlásce.",
+  },
+  iron_candlestick_staff: {
+    id: "iron_candlestick_staff",
+    name: "Těžký kovaný svícen",
+    kind: "polearm",
+    minDamage: 5,
+    maxDamage: 7,
+    critBonusDamage: 2,
+    baseCritChance: 16,
+    baseAccuracy: 86,
+    armorPierce: 1,
+    armorShred: 1,
+    stunChance: 25,
+    description:
+      "Mosazně-železný chórový svícen Bohuslava Balbína: odhodí švédského lupiče o 1 pole a vyrve mu kodex z rukou.",
+  },
+  binder_press_mallet: {
+    id: "binder_press_mallet",
+    name: "Okovaná knihařská palice",
+    kind: "polearm",
+    minDamage: 6,
+    maxDamage: 8,
+    critBonusDamage: 3,
+    baseCritChance: 16,
+    baseAccuracy: 84,
+    armorPierce: 1,
+    armorShred: 2,
+    stunChance: 30,
+    description:
+      "Dubová palice na knihařské lisy Mistra Kašpara: drtí kyrys, omračuje (30 %) a odhodí útočníka o 1 pole.",
+  },
+  engraver_stiletto: {
+    id: "engraver_stiletto",
+    name: "Ocelové mědirytecké rydlo",
+    kind: "dagger",
+    minDamage: 4,
+    maxDamage: 6,
+    critBonusDamage: 3,
+    baseCritChance: 20,
+    baseAccuracy: 90,
+    armorPierce: 2,
+    armorShred: 0,
+    description:
+      "Štíhlé kalené rydlo Veroniky z Týna pronikající spárami švédského brnění.",
   },
 };
 

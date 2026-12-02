@@ -24,6 +24,8 @@ import type {
 export interface DynamicLightSource {
   coord: GridCoord;
   radius: number;
+  /** When true (e.g. Klementinum parabolic mirror), never penetrates enclosed roofed ceilings. */
+  openSkyOnly?: boolean;
 }
 
 /**
@@ -63,10 +65,17 @@ export function computeUnitSightRadius(
       ? 6.0
       : 0;
 
+  const telescopeBonus = unit.id === "player-tadeas" ? 3.0 : 0;
+
   return Math.max(
     4.0,
     Math.round(
-      (baseRadius + elevationBonus + weatherMod + inSmokePenalty + abilityBonus) *
+      (baseRadius +
+        elevationBonus +
+        weatherMod +
+        inSmokePenalty +
+        abilityBonus +
+        telescopeBonus) *
         10,
     ) / 10,
   );
@@ -109,6 +118,10 @@ function inferScenario(grid: GridSystem, scenario?: ScenarioId): ScenarioId {
   const kind = grid.getRoofKind();
   if (kind === "bridge") return "mission2";
   if (kind === "powder-yard") return "mission3";
+  if (kind === "mill") return "mission4";
+  if (kind === "klementinum") return "mission5";
+  if (kind === "horse-gate") return "mission6";
+  if (kind === "klementinum-library") return "mission7";
   return "mission1";
 }
 
@@ -247,10 +260,16 @@ export function computeFogOfWar(
     }
   }
 
-  // 3. Dynamické záblesky střelného prachu, výbuchy petard a prachových sudů (Chiaroscuro Flash Illumination)
+  // 3. Dynamické záblesky střelného prachu, výbuchy petard, prachových sudů a parabolické zrcadlo Klementina
   for (const light of dynamicLights) {
     for (const tile of allFloorTiles) {
       if (Math.abs(tile.coord.y - light.coord.y) > 1) continue;
+      if (
+        light.openSkyOnly &&
+        grid.isEnclosedRoofed(tile.coord.x, tile.coord.y, tile.coord.z)
+      ) {
+        continue;
+      }
       const dist = gridDistance3D(light.coord, tile.coord);
       if (dist <= light.radius) {
         const k = coordKey(tile.coord);

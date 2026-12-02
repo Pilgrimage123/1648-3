@@ -4,6 +4,10 @@ import type { GridSystem } from "../core/GridSystem";
 import type { CameraDirectorState, StepInteractionKind } from "../core/CameraDirector";
 import type { CampaignState, Mission3Clock } from "../core/mission3";
 import type { Mission2Clock } from "../core/mission2";
+import type { Mission4Clock } from "../core/mission4";
+import type { Mission5Clock } from "../core/mission5";
+import type { Mission6Clock } from "../core/mission6";
+import type { Mission7Clock } from "../core/mission7";
 import type { PerkId } from "../i18n/runtime";
 import type {
   ActionMode,
@@ -133,12 +137,29 @@ export interface GameStoreState {
   combatIntensity: number;
   blastZones: BlastZoneEvent[];
   outcome: "ongoing" | "victory" | "defeat";
-  victoryReason: "boat_escape" | "annihilation" | "portcullis" | "skiff" | null;
+  victoryReason:
+    | "boat_escape"
+    | "annihilation"
+    | "portcullis"
+    | "skiff"
+    | "weir_flood"
+    | "barge_sunk"
+    | "letna_silenced"
+    | "klementinum_held"
+    | "countermine_sealed"
+    | "breach_held"
+    | "codices_sealed"
+    | "plunderers_routed"
+    | null;
   defeatReason: CaptureReason | null;
   scenario: ScenarioId;
   briefingOpen: boolean;
   m2: Mission2Clock | null;
   m3: Mission3Clock | null;
+  m4: Mission4Clock | null;
+  m5: Mission5Clock | null;
+  m6: Mission6Clock | null;
+  m7: Mission7Clock | null;
   /** Oath and the Mission 1 vigil name. Survives scenario resets. */
   campaign: CampaignState;
   oath: { havel: "accept" | "refuse" | "fallen"; ondrej: "accept" | "refuse" | "fallen" } | null;
@@ -244,7 +265,7 @@ export interface GameStoreState {
   toggleDoor: (coord: GridCoord) => void;
   endTurn: () => void;
   resetGame: () => void;
-  beginScenario: (scenario: "mission1" | "mission2" | "mission3") => void;
+  beginScenario: (scenario: ScenarioId) => void;
   openBriefing: () => void;
   kneelAtInscription: () => void;
   layCordAt: (coord: GridCoord) => void;
@@ -257,6 +278,30 @@ export interface GameStoreState {
   douseWindlassFire: () => void;
   disruptKeystoneRite: () => void;
   chooseOath: (which: "both" | "havel" | "ondrej" | "neither") => void;
+  operateMission4Sluice: () => void;
+  breakMission4Grapple: () => void;
+  shootMission4BargeKeg: () => void;
+  useMission4VinegarCompress: (targetId?: string) => void;
+  douseMission4Fire: () => void;
+  toggleMission5Mirror: () => void;
+  ringMission5Bell: () => void;
+  throwMission5Sandbag: (targetCoord?: GridCoord) => void;
+  barricadeMission5Door: () => void;
+  saveMission5Plates: () => void;
+  pickUpMission6Petard: () => void;
+  passMission6Petard: (targetId?: string) => void;
+  plantOrArmMission6Petard: () => void;
+  braceMission6Tunnel: () => void;
+  rallyMission6Ranks: () => void;
+  ropeDropMission6: (targetFloor?: FloorLevel) => void;
+  breachMission6Bulkhead: () => void;
+  pickUpMission7Codex: () => void;
+  passMission7Codex: (targetId?: string) => void;
+  secureMission7Codex: () => void;
+  dropMission7Chandelier: () => void;
+  openMission7Window: () => void;
+  boltMission7Door: () => void;
+  inspireMission7Scholars: () => void;
 }
 
 export type StoreSet = {

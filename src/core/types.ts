@@ -207,6 +207,8 @@ export interface MeleeWeaponStats {
 export interface UnitData {
   id: string;
   name: string;
+  /** Concise display name without rank prefix (e.g. "Balbín", "Kašpar", "Veronika"). */
+  shortName?: string;
   roleTitle: string;
   faction: Faction;
   archetype: UnitArchetype;
@@ -257,6 +259,8 @@ export interface UnitData {
   ability?: SpecialAbilityDef;
   /** Zda má postava v tomto kole aktivní posílení ze své zvláštní schopnosti */
   abilityBuffActive?: boolean;
+  /** Počet zbývajících tahů rozkazu „Sevřít řady!“ (+10 % k zásahu, Mise 6) */
+  rallyBuffTurns?: number;
   /**
    * Mission 3 nosič still pushing the cart. Absent on Mission 1 and Mission 2.
    * A cut sets it false and leaves him on the shoulder as a musketeer.
@@ -469,7 +473,14 @@ export interface FogOfWarSnapshot {
   unitSightRadii: Record<string, number>;
 }
 
-export type ScenarioId = "mission1" | "mission2" | "mission3" | "mission4";
+export type ScenarioId =
+  | "mission1"
+  | "mission2"
+  | "mission3"
+  | "mission4"
+  | "mission5"
+  | "mission6"
+  | "mission7";
 
 export type ActionMode = "move" | "shoot" | "grenade" | "melee" | "reload" | "lay";
 

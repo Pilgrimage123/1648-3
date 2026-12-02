@@ -187,6 +187,15 @@ function floorLabel(floor: FloorLevel, scenario?: ScenarioId): string {
   if (scenario === "mission4") {
     return text(`inspect.floor.m4.${floor}`);
   }
+  if (scenario === "mission5") {
+    return text(`inspect.floor.m5.${floor}`);
+  }
+  if (scenario === "mission6") {
+    return text(`inspect.floor.m6.${floor}`);
+  }
+  if (scenario === "mission7") {
+    return text(`inspect.floor.m7.${floor}`);
+  }
   return text(`inspect.floor.${floor}`);
 }
 

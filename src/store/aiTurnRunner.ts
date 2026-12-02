@@ -36,6 +36,41 @@ import {
   STORE_DOOR,
   tilesHitByCanister,
 } from "../core/mission3";
+import {
+  checkFlourDustIgnition,
+  closePlayerTurn as closeMission4PlayerTurn,
+  closeSwedishTurn as closeMission4SwedishTurn,
+  computeMission4Ai,
+  judgeMission4,
+  openSwedishTurn as openMission4SwedishTurn,
+} from "../core/mission4";
+import {
+  closeMission5PlayerTurn,
+  closeMission5SwedishTurn,
+  computeMission5Ai,
+  judgeMission5,
+  M5_ARSON_DAMAGE,
+  syncMission5SmokeState,
+} from "../core/mission5";
+import {
+  BREACH_CHAMBER,
+  BREACH_WAVE_ROUND,
+  closeMission6PlayerTurn,
+  closeMission6SwedishTurn,
+  computeMission6Ai,
+  createMission6WaveUnits,
+  judgeMission6,
+  syncMission6CarrierState,
+} from "../core/mission6";
+import {
+  closeMission7PlayerTurn,
+  closeMission7SwedishTurn,
+  codexDisplayName,
+  computeMission7Ai,
+  judgeMission7,
+  NORTH_PORTAL_W,
+  syncMission7CarrierState,
+} from "../core/mission7";
 import type {
   CaptureReason,
   CombatLogEntry,
@@ -63,6 +98,10 @@ import {
   mission2LossPhrase,
   mission3OutcomeLog,
   mission3StepLogs,
+  mission4OutcomeLog,
+  mission5OutcomeLog,
+  mission6OutcomeLog,
+  mission7OutcomeLog,
   resolveShotImpactMetadata,
   syncColloredoCaptureState,
   syncColloredoMobility,
@@ -75,6 +114,7 @@ import {
   isStaleSession,
   makeLog,
   nextFxId,
+  persistCampaign,
 } from "./storeUtils";
 
 export function createAiTurnRunner(
@@ -165,6 +205,8 @@ export function createAiTurnRunner(
             }
           }
         }
+        const m3SilentWin =
+          judged.outcome === "victory" && step.clock.deliveries === 0;
         set((s) => ({
           m3: { ...step.clock, loss: judged.loss },
           units: step.units,
@@ -173,6 +215,14 @@ export function createAiTurnRunner(
           outcome: judged.outcome,
           victoryReason: judged.victoryReason,
           defeatReason: null,
+          ...(m3SilentWin
+            ? {
+                campaign: persistCampaign({
+                  ...s.campaign,
+                  mission3SilentBattery: true,
+                }),
+              }
+            : {}),
           combatLog: [
             ...s.combatLog,
             ...logs,
@@ -182,6 +232,62 @@ export function createAiTurnRunner(
           ],
         }));
         if (judged.outcome !== "ongoing") return;
+      }
+
+      if (state.scenario === "mission4" && state.m4) {
+        const beforeVented = state.m4.flourVented;
+        const step = closeMission4PlayerTurn(state.m4, state.grid, state.units);
+        const ventedLogs =
+          !beforeVented && step.clock.flourVented
+            ? [makeLog(state.round, "player", phrase("log.m4.flour.vented"), "story")]
+            : [];
+        set((s) => ({
+          m4: step.clock,
+          units: step.units,
+          combatLog: [...s.combatLog, ...ventedLogs],
+        }));
+      }
+
+      if (state.scenario === "mission5" && state.m5) {
+        const step = closeMission5PlayerTurn(
+          state.grid,
+          state.units,
+          state.m5,
+          state.round,
+        );
+        const telegraphLogs =
+          step.newlyTelegraphed.length > 0
+            ? [
+                makeLog(
+                  state.round,
+                  "enemy",
+                  phrase("log.m5.mortar.telegraph", {
+                    count: step.newlyTelegraphed.length,
+                  }),
+                  "alert",
+                ),
+              ]
+            : [];
+        set((s) => ({
+          m5: step.clock,
+          combatLog: [...s.combatLog, ...telegraphLogs],
+        }));
+      }
+
+      if (state.scenario === "mission6" && state.m6) {
+        const closed = closeMission6PlayerTurn(state.m6, state.units);
+        set({
+          m6: closed.clock,
+          units: closed.units,
+        });
+      }
+
+      if (state.scenario === "mission7" && state.m7) {
+        const closed = closeMission7PlayerTurn(state.grid, state.m7, state.units);
+        set({
+          m7: closed.clock,
+          units: closed.units,
+        });
       }
 
       const epoch = getSessionEpoch();
@@ -264,6 +370,10 @@ export function createAiTurnRunner(
           get().units,
           get().m2,
           get().m3,
+          get().m4,
+          get().m5,
+          get().m6,
+          get().m7,
         );
         if (afterHeroLossOutcome.outcome !== "ongoing") {
           if (afterHeroLossOutcome.outcome === "defeat") {
@@ -335,6 +445,8 @@ export function createAiTurnRunner(
             opened.units,
           );
           if (judged.outcome !== "ongoing") {
+            const m3SilentWin =
+              judged.outcome === "victory" && opened.clock.deliveries === 0;
             set({
               m3: { ...opened.clock, loss: judged.loss },
               units: opened.units,
@@ -343,6 +455,14 @@ export function createAiTurnRunner(
               victoryReason: judged.victoryReason,
               defeatReason: null,
               isBusy: false,
+              ...(m3SilentWin
+                ? {
+                    campaign: persistCampaign({
+                      ...get().campaign,
+                      mission3SilentBattery: true,
+                    }),
+                  }
+                : {}),
               combatLog: [
                 ...get().combatLog,
                 ...logs,
@@ -355,6 +475,47 @@ export function createAiTurnRunner(
             m3: opened.clock,
             units: opened.units,
             gridVersion: get().gridVersion + 1,
+            combatLog: [...get().combatLog, ...logs],
+          });
+        }
+
+        if (get().scenario === "mission4" && get().m4 && get().outcome === "ongoing") {
+          const beforeClock = get().m4!;
+          const opened = openMission4SwedishTurn(beforeClock, get().grid, get().units);
+          const judged = judgeMission4(opened.clock, opened.units);
+          const logs: CombatLogEntry[] = [];
+          if (!beforeClock.flourVented && opened.clock.flourVented) {
+            logs.push(makeLog(get().round, "player", phrase("log.m4.flour.vented"), "story"));
+          }
+          if (opened.clock.bargeX !== beforeClock.bargeX) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m4.barge.move", { x: opened.clock.bargeX }),
+                "alert",
+              ),
+            );
+          }
+          if (judged.outcome !== "ongoing") {
+            set({
+              m4: { ...opened.clock, loss: judged.loss },
+              units: opened.units,
+              outcome: judged.outcome,
+              victoryReason: judged.victoryReason,
+              defeatReason: null,
+              isBusy: false,
+              combatLog: [
+                ...get().combatLog,
+                ...logs,
+                mission4OutcomeLog(get().round, judged),
+              ],
+            });
+            return;
+          }
+          set({
+            m4: opened.clock,
+            units: opened.units,
             combatLog: [...get().combatLog, ...logs],
           });
         }
@@ -404,6 +565,10 @@ export function createAiTurnRunner(
             get().units,
             get().m2,
             get().m3,
+            get().m4,
+            get().m5,
+            get().m6,
+            get().m7,
           );
           if (outcomeAfterDeath.outcome !== "ongoing") {
             if (outcomeAfterDeath.outcome === "defeat") {
@@ -430,6 +595,23 @@ export function createAiTurnRunner(
           return false;
         };
 
+        if (
+          get().scenario === "mission6" &&
+          get().m6 &&
+          !get().m6!.waveSpawned &&
+          get().round >= BREACH_WAVE_ROUND
+        ) {
+          const waveUnits = createMission6WaveUnits(get().grid, get().units);
+          set((s) => ({
+            m6: s.m6 ? { ...s.m6, waveSpawned: true } : s.m6,
+            units: [...s.units, ...waveUnits],
+            combatLog: [
+              ...s.combatLog,
+              makeLog(s.round, "enemy", phrase("log.m6.wave"), "alert"),
+            ],
+          }));
+        }
+
         const enemyIds = get()
           .units.filter((u) => u.faction === "enemy" && u.alive)
           .map((u) => u.id);
@@ -446,23 +628,365 @@ export function createAiTurnRunner(
 
           const missionClock = get().m2;
           const yardClock = get().m3;
-          const plan =
-            get().scenario === "mission3" && yardClock
-              ? computeMission3Ai(get().grid, enemy, get().units, yardClock)
-              : get().scenario === "mission2" && missionClock
-                ? computeMission2Ai(
-                    get().grid,
-                    enemy,
-                    get().units,
-                    missionClock,
-                    get().weather,
-                  )
-                : computeEnemyAiDecision(
-                    get().grid,
-                    enemy,
-                    get().units,
-                    get().weather,
+          const millClock = get().m4;
+          const klemClock = get().m5;
+
+          let plan: ReturnType<typeof computeEnemyAiDecision>;
+          if (get().scenario === "mission5" && klemClock) {
+            const m5Decision = computeMission5Ai(
+              get().grid,
+              enemy,
+              get().units,
+              klemClock,
+              get().weather,
+            );
+
+            if (m5Decision.kind === "break_barricade") {
+              if (m5Decision.path.length > 0) {
+                await deps.animateUnitAlongPath(enemy.id, m5Decision.path);
+                if (isStaleSession(epoch)) return;
+              }
+              const endPos =
+                m5Decision.path.length > 0
+                  ? m5Decision.path[m5Decision.path.length - 1]!
+                  : enemy.pos;
+              const breakFacing = facingFromDelta(
+                endPos,
+                m5Decision.doorCoord,
+                enemy.facing,
+              );
+              playHitSound(false, 1);
+              set((s) => {
+                const movedUnits = s.units.map((u) =>
+                  u.id === enemy.id
+                    ? { ...u, pos: endPos, facing: breakFacing, ap: 0 }
+                    : u,
+                );
+                const nextM5 = s.m5
+                  ? {
+                      ...s.m5,
+                      barricadedDoors: s.m5.barricadedDoors.filter(
+                        (id) => id !== m5Decision.doorId,
+                      ),
+                    }
+                  : s.m5;
+                const nextFog = computeFogOfWar(
+                  s.grid,
+                  movedUnits,
+                  s.weather,
+                  s.fogSnapshot.exploredCoords,
+                  extractDynamicLights(s.blastZones, s.scenario, nextM5),
+                  s.scenario,
+                );
+                return {
+                  activeFloor: endPos.y,
+                  m5: nextM5,
+                  units: movedUnits,
+                  fogSnapshot: nextFog,
+                  gridVersion: s.gridVersion + 1,
+                  combatLog: [
+                    ...s.combatLog,
+                    makeLog(
+                      s.round,
+                      "enemy",
+                      phrase("log.m5.barricade.broken", {
+                        unitId: enemy.id,
+                        doorId: m5Decision.doorId,
+                      }),
+                      "alert",
+                    ),
+                  ],
+                };
+              });
+              deps.triggerUnitFx(enemy.id, {
+                lunge: true,
+                lungeKind: "melee",
+                banner: { phrase: phrase("banner.m5.barricade"), tone: "hit" },
+              });
+              await delay(320);
+              if (isStaleSession(epoch)) return;
+              if (await expireEnemyDeathThroes(enemyId)) return;
+              continue;
+            }
+
+            if (m5Decision.kind === "throw_smokepot") {
+              if (m5Decision.path.length > 0) {
+                await deps.animateUnitAlongPath(enemy.id, m5Decision.path);
+                if (isStaleSession(epoch)) return;
+              }
+              const endPos =
+                m5Decision.path.length > 0
+                  ? m5Decision.path[m5Decision.path.length - 1]!
+                  : enemy.pos;
+              const throwFacing = facingFromDelta(
+                endPos,
+                m5Decision.target,
+                enemy.facing,
+              );
+              get().grid.addSmoke(m5Decision.target, 1, 2);
+              playExplosionSound();
+              const nowTs = performance.now();
+              set((s) => {
+                const movedUnits = s.units.map((u) =>
+                  u.id === enemy.id
+                    ? { ...u, pos: endPos, facing: throwFacing, ap: 0 }
+                    : u,
+                );
+                const nextM5 = s.m5
+                  ? syncMission5SmokeState(s.grid, s.m5)
+                  : s.m5;
+                const nextBlastZones = [
+                  ...s.blastZones.slice(-18),
+                  {
+                    id: nextFxId(),
+                    coord: m5Decision.target,
+                    createdAt: nowTs,
+                    baseRadius: 2.0,
+                    maxRadius: 5.0,
+                    isExplosion: false,
+                  },
+                ];
+                const nextFog = computeFogOfWar(
+                  s.grid,
+                  movedUnits,
+                  s.weather,
+                  s.fogSnapshot.exploredCoords,
+                  extractDynamicLights(nextBlastZones, s.scenario, nextM5),
+                  s.scenario,
+                );
+                return {
+                  activeFloor: m5Decision.target.y,
+                  m5: nextM5,
+                  units: movedUnits,
+                  blastZones: nextBlastZones,
+                  smokeVersion: s.smokeVersion + 1,
+                  fogSnapshot: nextFog,
+                  combatLog: [
+                    ...s.combatLog,
+                    makeLog(
+                      s.round,
+                      "enemy",
+                      phrase("log.m5.smokepot", {
+                        unitId: enemy.id,
+                        x: m5Decision.target.x,
+                        z: m5Decision.target.z,
+                      }),
+                      "alert",
+                    ),
+                  ],
+                };
+              });
+              deps.triggerUnitFx(enemy.id, {
+                lunge: true,
+                banner: { phrase: phrase("banner.m5.smokepot"), tone: "hit" },
+              });
+              await delay(400);
+              if (isStaleSession(epoch)) return;
+              if (await expireEnemyDeathThroes(enemyId)) return;
+              continue;
+            }
+
+            if (m5Decision.kind === "melee") {
+              if (m5Decision.path.length > 0) {
+                await deps.animateUnitAlongPath(enemy.id, m5Decision.path);
+                if (isStaleSession(epoch)) return;
+              }
+              const endPos =
+                m5Decision.path.length > 0
+                  ? m5Decision.path[m5Decision.path.length - 1]!
+                  : enemy.pos;
+              const targetUnit = get().units.find(
+                (u) => u.id === m5Decision.targetId && u.alive,
+              );
+              if (targetUnit) {
+                const adjMelee = evaluateAdjacentMeleeTargets(
+                  get().grid,
+                  { ...enemy, pos: endPos },
+                  get().units,
+                );
+                const chosen =
+                  adjMelee.find((t) => t.targetId === targetUnit.id) ?? adjMelee[0];
+                if (chosen) {
+                  const strikeFacing = facingFromDelta(
+                    endPos,
+                    targetUnit.pos,
+                    enemy.facing,
                   );
+                  const outcome = rollMeleeAttack(
+                    enemy,
+                    targetUnit,
+                    chosen.calculation,
+                  );
+                  const beforeTarget = targetUnit;
+                  let afterTarget = targetUnit;
+                  let immediateDefeat = false;
+                  set((s) => {
+                    const nextUnits = s.units.map((u) => {
+                      if (u.id === enemy.id) {
+                        return { ...u, pos: endPos, facing: strikeFacing, ap: 0 };
+                      }
+                      if (u.id === targetUnit.id) {
+                        return applyDamageToUnit(u, outcome.damage, {
+                          armorShred: outcome.armorShredded,
+                          shaken:
+                            u.isShaken ||
+                            (outcome.hit && (outcome.critical || outcome.damage >= 3)),
+                        });
+                      }
+                      return u;
+                    });
+                    afterTarget =
+                      nextUnits.find((u) => u.id === targetUnit.id) ?? targetUnit;
+                    const oc = checkMissionOutcome(
+                      s.grid,
+                      nextUnits,
+                      s.m2,
+                      s.m3,
+                      s.m4,
+                      s.m5,
+                      s.m6,
+                      s.m7,
+                    );
+                    if (oc.outcome === "defeat") immediateDefeat = true;
+                    return {
+                      units: nextUnits,
+                      combatLog: [
+                        ...s.combatLog,
+                        makeLog(
+                          s.round,
+                          "enemy",
+                          phrase("log.enemy.throesMelee", {
+                            attackerId: enemy.id,
+                            targetId: targetUnit.id,
+                            hit: outcome.hit,
+                            damage: outcome.damage,
+                          }),
+                          outcome.hit ? "hit" : "miss",
+                        ),
+                      ],
+                    };
+                  });
+                  deps.triggerUnitFx(enemy.id, { lunge: true, lungeKind: "melee" });
+                  await delay(300);
+                  if (isStaleSession(epoch)) return;
+                  if (outcome.hit) playHitSound(outcome.critical, 2);
+                  deps.triggerUnitFx(targetUnit.id, {
+                    hit: outcome.hit,
+                    loss: buildUnitCombatLoss(beforeTarget, afterTarget, {
+                      attackerId: enemy.id,
+                      weaponId: enemy.meleeWeapon?.id ?? "harrier_blade",
+                      hit: outcome.hit,
+                      critical: outcome.critical,
+                      misfired: false,
+                      hitChance: chosen.calculation.hitChance,
+                    }),
+                  });
+                  await delay(400);
+                  if (isStaleSession(epoch)) return;
+                  if (immediateDefeat) {
+                    await deps.playCaptureFinalAnimationAndDefeat(
+                      "all_companions_fallen",
+                      get().round,
+                    );
+                    return;
+                  }
+                }
+              }
+              if (await expireEnemyDeathThroes(enemyId)) return;
+              continue;
+            }
+
+            plan = {
+              movePath: m5Decision.path,
+              moveApCost:
+                m5Decision.kind === "shoot"
+                  ? m5Decision.apForMove
+                  : m5Decision.path.length > 0
+                    ? m5Decision.path.length <= enemy.movePerAp
+                      ? 1
+                      : 2
+                    : 0,
+              targetId: m5Decision.kind === "shoot" ? m5Decision.targetId : null,
+            };
+          } else if (get().scenario === "mission7" && get().m7) {
+            const m7Decision = computeMission7Ai(
+              get().grid,
+              enemy,
+              get().units,
+              get().m7!,
+            );
+            if (m7Decision.unboltDoorId) {
+              const targetDoor = get()
+                .grid.getAllDoors()
+                .find((d) => d.id === m7Decision.unboltDoorId);
+              const unboltCoord = targetDoor ? targetDoor.coord : NORTH_PORTAL_W;
+              get().grid.setDoorState(unboltCoord, "open");
+              const unboltedIds = new Set<string>([m7Decision.unboltDoorId]);
+              if (targetDoor?.pairedCoord) {
+                const twin = get().grid.getDoor(targetDoor.pairedCoord);
+                if (twin) unboltedIds.add(twin.id);
+              }
+              playHitSound(false, 1);
+              set((s) => ({
+                gridVersion: s.gridVersion + 1,
+                m7: s.m7
+                  ? {
+                      ...s.m7,
+                      boltedDoors: s.m7.boltedDoors.filter(
+                        (id) => !unboltedIds.has(id),
+                      ),
+                    }
+                  : s.m7,
+                units: s.units.map((u) =>
+                  u.id === enemy.id ? { ...u, ap: 0 } : u,
+                ),
+                combatLog: [
+                  ...s.combatLog,
+                  makeLog(
+                    s.round,
+                    "enemy",
+                    phrase("log.m7.door.broken", {
+                      unitId: enemy.id,
+                      doorId: m7Decision.unboltDoorId!,
+                    }),
+                    "alert",
+                  ),
+                ],
+              }));
+              deps.triggerUnitFx(enemy.id, {
+                lunge: true,
+                lungeKind: "melee",
+                banner: { phrase: phrase("banner.m7.bolt"), tone: "hit" },
+              });
+              await delay(320);
+              if (isStaleSession(epoch)) return;
+              if (await expireEnemyDeathThroes(enemyId)) return;
+              continue;
+            }
+            plan = m7Decision;
+          } else {
+            plan =
+              get().scenario === "mission6" && get().m6
+                ? computeMission6Ai(get().grid, enemy, get().units)
+                : get().scenario === "mission4" && millClock
+                  ? computeMission4Ai(get().grid, enemy, get().units, millClock)
+                  : get().scenario === "mission3" && yardClock
+                    ? computeMission3Ai(get().grid, enemy, get().units, yardClock)
+                    : get().scenario === "mission2" && missionClock
+                      ? computeMission2Ai(
+                          get().grid,
+                          enemy,
+                          get().units,
+                          missionClock,
+                          get().weather,
+                        )
+                      : computeEnemyAiDecision(
+                          get().grid,
+                          enemy,
+                          get().units,
+                          get().weather,
+                        );
+          }
 
           if (plan.doorToOpen && !get().grid.isDoorSealedAt(plan.doorToOpen)) {
             get().grid.setDoorState(plan.doorToOpen, "open");
@@ -518,7 +1042,7 @@ export function createAiTurnRunner(
                 movedUnits,
                 s.weather,
                 s.fogSnapshot.exploredCoords,
-                extractDynamicLights(s.blastZones),
+                extractDynamicLights(s.blastZones, s.scenario, s.m5),
                 s.scenario,
               );
               return {
@@ -683,6 +1207,7 @@ export function createAiTurnRunner(
                   const beforeTargetStrike = targetUnit;
                   let afterTargetStrike: UnitData = targetUnit;
 
+                  let throesDefeatReason: CaptureReason | null = null;
                   set((s) => {
                     const nextUnits = s.units.map((u) => {
                       if (u.id === updatedEnemy.id) {
@@ -703,9 +1228,71 @@ export function createAiTurnRunner(
                       return u;
                     });
                     const captureSync = syncColloredoCaptureState(nextUnits);
-                    const syncedUnits = syncColloredoMobility(captureSync.units);
+                    let syncedUnits = syncColloredoMobility(captureSync.units);
+
+                    const m6Carrier =
+                      s.scenario === "mission6" && s.m6
+                        ? syncMission6CarrierState(s.m6, syncedUnits)
+                        : null;
+                    if (m6Carrier) syncedUnits = m6Carrier.units;
+                    const m7Carrier =
+                      s.scenario === "mission7" && s.m7
+                        ? syncMission7CarrierState(s.m7, syncedUnits)
+                        : null;
+                    if (m7Carrier) syncedUnits = m7Carrier.units;
+
                     afterTargetStrike =
                       syncedUnits.find((u) => u.id === targetUnit.id) ?? targetUnit;
+
+                    const extraLogs: CombatLogEntry[] = [];
+                    if (m6Carrier?.droppedById) {
+                      extraLogs.push(
+                        makeLog(
+                          s.round,
+                          "enemy",
+                          phrase("log.m6.petard.drop", {
+                            unitId: m6Carrier.droppedById,
+                            x: m6Carrier.clock.petardPos.x,
+                            y: m6Carrier.clock.petardPos.y,
+                            z: m6Carrier.clock.petardPos.z,
+                          }),
+                          "alert",
+                        ),
+                      );
+                    }
+                    if (m7Carrier && m7Carrier.droppedEntries.length > 0) {
+                      for (const { codexId: cid, carrierId } of m7Carrier.droppedEntries) {
+                        const cObj = m7Carrier.clock.codices.find((c) => c.id === cid)!;
+                        extraLogs.push(
+                          makeLog(
+                            s.round,
+                            "enemy",
+                            phrase("log.m7.codex.drop", {
+                              unitId: carrierId,
+                              names: codexDisplayName(cid),
+                              x: cObj.pos.x,
+                              y: cObj.pos.y,
+                              z: cObj.pos.z,
+                            }),
+                            "alert",
+                          ),
+                        );
+                      }
+                    }
+
+                    const oc = checkMissionOutcome(
+                      s.grid,
+                      syncedUnits,
+                      s.m2,
+                      s.m3,
+                      s.m4,
+                      s.m5,
+                      m6Carrier ? m6Carrier.clock : s.m6,
+                      m7Carrier ? m7Carrier.clock : s.m7,
+                    );
+                    if (oc.outcome === "defeat") {
+                      throesDefeatReason = oc.defeatReason ?? "zero_hp";
+                    }
 
                     const msg = phrase("log.enemy.throesMelee", {
                       attackerId: updatedEnemy.id,
@@ -716,9 +1303,12 @@ export function createAiTurnRunner(
 
                     return {
                       units: syncedUnits,
+                      m6: m6Carrier ? m6Carrier.clock : s.m6,
+                      m7: m7Carrier ? m7Carrier.clock : s.m7,
                       combatLog: [
                         ...s.combatLog,
                         makeLog(s.round, "enemy", msg, outcome.hit ? "hit" : "miss"),
+                        ...extraLogs,
                       ],
                     };
                   });
@@ -746,6 +1336,13 @@ export function createAiTurnRunner(
                   });
                   await delay(450);
                   if (isStaleSession(epoch)) return;
+                  if (throesDefeatReason) {
+                    await deps.playCaptureFinalAnimationAndDefeat(
+                      throesDefeatReason,
+                      get().round,
+                    );
+                    return;
+                  }
                   if (await expireEnemyDeathThroes(enemyId)) return;
                   continue;
                 }
@@ -1027,7 +1624,44 @@ export function createAiTurnRunner(
                   });
                 });
 
-                const captureSync = syncColloredoCaptureState(nextUnits);
+                let nextM4 = s.m4;
+                let unitsAfterFlour = nextUnits;
+                let flourIgnited = false;
+                if (!outcome.misfired && s.scenario === "mission4" && nextM4) {
+                  const flour = checkFlourDustIgnition(
+                    nextM4,
+                    s.grid,
+                    nextUnits,
+                    updatedEnemy.pos,
+                    updatedEnemy.weapon.lockType,
+                    targetUnit.pos,
+                  );
+                  nextM4 = flour.clock;
+                  unitsAfterFlour = flour.units;
+                  flourIgnited = Boolean(flour.flourIgnited);
+                  if (flourIgnited) playExplosionSound();
+                }
+
+                const m6Carrier =
+                  s.scenario === "mission6" && s.m6
+                    ? syncMission6CarrierState(s.m6, unitsAfterFlour)
+                    : null;
+                const nextM6 = m6Carrier ? m6Carrier.clock : s.m6;
+                const m7Carrier =
+                  s.scenario === "mission7" && s.m7
+                    ? syncMission7CarrierState(
+                        s.m7,
+                        m6Carrier ? m6Carrier.units : unitsAfterFlour,
+                      )
+                    : null;
+                const nextM7 = m7Carrier ? m7Carrier.clock : s.m7;
+                const captureSync = syncColloredoCaptureState(
+                  m7Carrier
+                    ? m7Carrier.units
+                    : m6Carrier
+                      ? m6Carrier.units
+                      : unitsAfterFlour,
+                );
                 newlyDetainedByEnemyShot = captureSync.newlyDetained;
                 const syncedUnits = syncColloredoMobility(captureSync.units);
                 afterEnemyShotTarget =
@@ -1045,13 +1679,66 @@ export function createAiTurnRunner(
                   critical: outcome.critical,
                 });
 
-                const outcomeCheck = checkMissionOutcome(s.grid, syncedUnits, s.m2, s.m3);
+                const nextM5 =
+                  s.scenario === "mission5" && s.m5
+                    ? syncMission5SmokeState(s.grid, s.m5)
+                    : s.m5;
+
+                const outcomeCheck = checkMissionOutcome(
+                  s.grid,
+                  syncedUnits,
+                  s.m2,
+                  s.m3,
+                  nextM4,
+                  nextM5,
+                  nextM6,
+                  nextM7,
+                );
                 if (outcomeCheck.outcome === "defeat") {
                   immediateDefeatReason =
                     outcomeCheck.defeatReason ?? "all_companions_fallen";
                 }
 
                 const extraLogs: CombatLogEntry[] = [];
+                if (flourIgnited) {
+                  extraLogs.push(
+                    makeLog(s.round, "enemy", phrase("log.m4.flour.ignite"), "alert"),
+                  );
+                }
+                if (m6Carrier?.droppedById) {
+                  extraLogs.push(
+                    makeLog(
+                      s.round,
+                      "enemy",
+                      phrase("log.m6.petard.drop", {
+                        unitId: m6Carrier.droppedById,
+                        x: m6Carrier.clock.petardPos.x,
+                        y: m6Carrier.clock.petardPos.y,
+                        z: m6Carrier.clock.petardPos.z,
+                      }),
+                      "alert",
+                    ),
+                  );
+                }
+                if (m7Carrier && m7Carrier.droppedEntries.length > 0) {
+                  for (const { codexId: cid, carrierId } of m7Carrier.droppedEntries) {
+                    const cObj = m7Carrier.clock.codices.find((c) => c.id === cid)!;
+                    extraLogs.push(
+                      makeLog(
+                        s.round,
+                        "enemy",
+                        phrase("log.m7.codex.drop", {
+                          unitId: carrierId,
+                          names: codexDisplayName(cid),
+                          x: cObj.pos.x,
+                          y: cObj.pos.y,
+                          z: cObj.pos.z,
+                        }),
+                        "alert",
+                      ),
+                    );
+                  }
+                }
                 if (captureSync.newlyDetained && !immediateDefeatReason) {
                   extraLogs.push(
                     makeLog(
@@ -1073,9 +1760,9 @@ export function createAiTurnRunner(
                           ? targetUnit.pos
                           : impactMeta.missImpactCoord,
                         createdAt: performance.now(),
-                        baseRadius: 1.2,
-                        maxRadius: 3.4,
-                        isExplosion: false,
+                        baseRadius: flourIgnited ? 2.8 : 1.2,
+                        maxRadius: flourIgnited ? 7.2 : 3.4,
+                        isExplosion: flourIgnited,
                       },
                     ];
 
@@ -1084,13 +1771,18 @@ export function createAiTurnRunner(
                   syncedUnits,
                   s.weather,
                   s.fogSnapshot.exploredCoords,
-                  extractDynamicLights(nextBlastZones),
+                  extractDynamicLights(nextBlastZones, s.scenario, nextM5),
                   s.scenario,
                 );
 
                 return {
                   gridVersion: s.gridVersion + (outcome.misfired ? 0 : 1),
+                  smokeVersion: s.smokeVersion + (flourIgnited ? 1 : 0),
                   blastZones: nextBlastZones,
+                  m4: nextM4,
+                  m5: nextM5,
+                  m6: nextM6,
+                  m7: nextM7,
                   units: syncedUnits,
                   fogSnapshot: nextFog,
                   combatLog: [
@@ -1399,6 +2091,8 @@ export function createAiTurnRunner(
             }
           }
           if (judged.outcome !== "ongoing") {
+            const m3SilentWin =
+              judged.outcome === "victory" && closed.clock.deliveries === 0;
             set({
               m3: { ...closed.clock, loss: judged.loss },
               units: closed.units,
@@ -1407,6 +2101,14 @@ export function createAiTurnRunner(
               victoryReason: judged.victoryReason,
               defeatReason: null,
               isBusy: false,
+              ...(m3SilentWin
+                ? {
+                    campaign: persistCampaign({
+                      ...get().campaign,
+                      mission3SilentBattery: true,
+                    }),
+                  }
+                : {}),
               combatLog: [
                 ...get().combatLog,
                 ...logs,
@@ -1449,6 +2151,399 @@ export function createAiTurnRunner(
             return;
           }
           set({ m2: closed });
+        }
+
+        if (get().scenario === "mission4" && get().m4) {
+          const beforeClock = get().m4!;
+          const closed = closeMission4SwedishTurn(beforeClock, get().units);
+          const judged = judgeMission4(closed.clock, closed.units);
+          const logs: CombatLogEntry[] = [];
+          if (closed.clock.grappleCount > beforeClock.grappleCount) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m4.grapple.attach", { count: closed.clock.grappleCount }),
+                "alert",
+              ),
+            );
+          }
+          if (judged.outcome !== "ongoing") {
+            set({
+              m4: { ...closed.clock, loss: judged.loss },
+              units: closed.units,
+              outcome: judged.outcome,
+              victoryReason: judged.victoryReason,
+              defeatReason: null,
+              isBusy: false,
+              combatLog: [
+                ...get().combatLog,
+                ...logs,
+                mission4OutcomeLog(get().round, judged),
+              ],
+            });
+            return;
+          }
+          set({
+            m4: closed.clock,
+            units: closed.units,
+            combatLog: [...get().combatLog, ...logs],
+          });
+        }
+
+        if (get().scenario === "mission5" && get().m5) {
+          const beforeUnits = get().units;
+          const closed = closeMission5SwedishTurn(
+            get().grid,
+            beforeUnits,
+            get().m5!,
+            get().round,
+          );
+          const judged = judgeMission5(closed.clock, closed.units);
+          const logs: CombatLogEntry[] = [];
+          const nowTs = performance.now();
+
+          if (closed.detonatedMortars.length > 0) {
+            playExplosionSound();
+            const newBlastZones = closed.detonatedMortars.map((center) => {
+              get().triggerLightFlash({
+                kind: "blast",
+                coord: center,
+                color: "#f97316",
+                intensity: 14,
+                radius: 14,
+                durationMs: 650,
+              });
+              return {
+                id: nextFxId(),
+                coord: center,
+                createdAt: nowTs,
+                baseRadius: 3.0,
+                maxRadius: 8.0,
+                isExplosion: true,
+              };
+            });
+            set((s) => ({
+              combatIntensity: s.combatIntensity + 3,
+              blastZones: [...s.blastZones.slice(-16), ...newBlastZones],
+            }));
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m5.mortar.impact", {
+                  count: closed.detonatedMortars.length,
+                }),
+                "alert",
+              ),
+            );
+            for (const hit of closed.mortarHits) {
+              const beforeU = beforeUnits.find((u) => u.id === hit.unitId);
+              const afterU = closed.units.find((u) => u.id === hit.unitId);
+              if (beforeU && afterU) {
+                deps.triggerUnitFx(afterU.id, {
+                  hit: true,
+                  loss: buildUnitCombatLoss(beforeU, afterU, {
+                    attackerId: "letna_mortar",
+                    weaponId: "letna_mortar",
+                    hit: true,
+                    critical: true,
+                    misfired: false,
+                    hitChance: 100,
+                    durationMs: 1500,
+                  }),
+                  banner: { phrase: phrase("banner.m5.mortar"), tone: "crit" },
+                });
+              }
+            }
+          }
+
+          if (closed.mirrorMisaligned) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m5.mirror.misaligned"),
+                "alert",
+              ),
+            );
+          }
+          if (closed.platesAbsorbed) {
+            logs.push(
+              makeLog(
+                get().round,
+                "player",
+                phrase("log.m5.plates.absorbed"),
+                "story",
+              ),
+            );
+          }
+          if (closed.arsonHits > 0) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m5.press.arson", {
+                  damage: closed.arsonHits * M5_ARSON_DAMAGE,
+                  hp: closed.clock.pressHp,
+                }),
+                "alert",
+              ),
+            );
+          }
+          if (closed.signalAdvanced) {
+            logs.push(
+              makeLog(
+                get().round,
+                "player",
+                phrase("log.m5.signal.progress", {
+                  progress: closed.clock.signalTurns,
+                }),
+                "story",
+              ),
+            );
+          } else if (closed.clock.mirrorLit && closed.clock.beamBlockedBySmoke) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m5.signal.blocked"),
+                "alert",
+              ),
+            );
+          }
+          if (closed.newlyTelegraphed.length > 0) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m5.mortar.telegraph", {
+                  count: closed.newlyTelegraphed.length,
+                }),
+                "alert",
+              ),
+            );
+          }
+
+          const mutatedGrid = closed.detonatedMortars.length > 0;
+          if (judged.outcome !== "ongoing") {
+            set({
+              m5: { ...closed.clock, loss: judged.loss ?? null },
+              units: closed.units,
+              gridVersion: get().gridVersion + (mutatedGrid ? 1 : 0),
+              smokeVersion: get().smokeVersion + (mutatedGrid ? 1 : 0),
+              outcome: judged.outcome,
+              victoryReason: judged.victoryReason ?? null,
+              defeatReason: null,
+              isBusy: false,
+              combatLog: [
+                ...get().combatLog,
+                ...logs,
+                mission5OutcomeLog(get().round, judged),
+              ],
+            });
+            return;
+          }
+          set({
+            m5: closed.clock,
+            units: closed.units,
+            gridVersion: get().gridVersion + (mutatedGrid ? 1 : 0),
+            smokeVersion: get().smokeVersion + (mutatedGrid ? 1 : 0),
+            combatLog: [...get().combatLog, ...logs],
+          });
+        }
+
+        if (get().scenario === "mission6" && get().m6) {
+          const beforeUnits = get().units;
+          const closed = closeMission6SwedishTurn(
+            get().grid,
+            get().m6!,
+            beforeUnits,
+          );
+          const judged = judgeMission6(closed.clock, closed.units);
+          const logs: CombatLogEntry[] = [];
+
+          if (closed.detonatedNow) {
+            playExplosionSound();
+            const nowTs = performance.now();
+            get().triggerLightFlash({
+              kind: "blast",
+              coord: BREACH_CHAMBER,
+              color: "#f97316",
+              intensity: 18,
+              radius: 16,
+              durationMs: 750,
+            });
+            set((s) => ({
+              combatIntensity: s.combatIntensity + 4,
+              blastZones: [
+                ...s.blastZones.slice(-16),
+                {
+                  id: nextFxId(),
+                  coord: BREACH_CHAMBER,
+                  createdAt: nowTs,
+                  baseRadius: 3.4,
+                  maxRadius: 9.2,
+                  isExplosion: true,
+                },
+              ],
+            }));
+            logs.push(
+              makeLog(
+                get().round,
+                "player",
+                phrase("log.m6.countermine.detonate", {
+                  count: closed.collapseVictimIds.length,
+                }),
+                "crit",
+              ),
+            );
+            for (const vid of closed.collapseVictimIds) {
+              const beforeU = beforeUnits.find((u) => u.id === vid);
+              const afterU = closed.units.find((u) => u.id === vid);
+              if (beforeU && afterU) {
+                deps.triggerUnitFx(vid, {
+                  hit: true,
+                  loss: buildUnitCombatLoss(beforeU, afterU, {
+                    attackerId: "countermine_collapse",
+                    weaponId: "countermine_collapse",
+                    hit: true,
+                    critical: true,
+                    misfired: false,
+                    hitChance: 100,
+                    durationMs: 1600,
+                  }),
+                  banner: { phrase: phrase("banner.m6.detonate"), tone: "crit" },
+                });
+              }
+            }
+          }
+
+          if (closed.mineAdvanced) {
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m6.mine.advance", {
+                  progress: closed.clock.mineProgress,
+                  required: closed.clock.mineLimit,
+                }),
+                "alert",
+              ),
+            );
+          }
+
+          const mutatedGrid = closed.detonatedNow;
+          if (judged.outcome !== "ongoing") {
+            const m6Won = judged.outcome === "victory";
+            set({
+              m6: { ...closed.clock, loss: judged.loss ?? null },
+              units: closed.units,
+              gridVersion: get().gridVersion + (mutatedGrid ? 1 : 0),
+              smokeVersion: get().smokeVersion + (mutatedGrid ? 1 : 0),
+              outcome: judged.outcome,
+              victoryReason: judged.victoryReason ?? null,
+              defeatReason: null,
+              isBusy: false,
+              ...(m6Won
+                ? {
+                    campaign: persistCampaign({
+                      ...get().campaign,
+                      mission6CountermineHeld: true,
+                    }),
+                  }
+                : {}),
+              combatLog: [
+                ...get().combatLog,
+                ...logs,
+                mission6OutcomeLog(get().round, judged),
+              ],
+            });
+            return;
+          }
+          set({
+            m6: closed.clock,
+            units: closed.units,
+            gridVersion: get().gridVersion + (mutatedGrid ? 1 : 0),
+            smokeVersion: get().smokeVersion + (mutatedGrid ? 1 : 0),
+            combatLog: [...get().combatLog, ...logs],
+          });
+        }
+
+        if (get().scenario === "mission7" && get().m7) {
+          const closed = closeMission7SwedishTurn(
+            get().grid,
+            get().m7!,
+            get().units,
+            get().round,
+          );
+          const judged = judgeMission7(closed.clock, closed.units);
+          const logs: CombatLogEntry[] = [];
+
+          for (const picked of closed.pickedUpByEnemy) {
+            deps.triggerUnitFx(picked.enemyId, {
+              banner: { phrase: phrase("banner.m7.codexLooted"), tone: "crit" },
+            });
+            logs.push(
+              makeLog(
+                get().round,
+                "enemy",
+                phrase("log.m7.codex.looted", {
+                  unitId: picked.enemyId,
+                  names: codexDisplayName(picked.codexId),
+                }),
+                "alert",
+              ),
+            );
+          }
+
+          if (closed.stolenCodexIds.length > 0) {
+            const totalStolen = closed.clock.codices.filter(
+              (c) => c.status === "stolen",
+            ).length;
+            for (const cid of closed.stolenCodexIds) {
+              logs.push(
+                makeLog(
+                  get().round,
+                  "enemy",
+                  phrase("log.m7.codex.stolen", {
+                    names: codexDisplayName(cid),
+                    count: totalStolen,
+                  }),
+                  "alert",
+                ),
+              );
+            }
+          }
+
+          if (closed.waveSpawnedNow) {
+            logs.push(
+              makeLog(get().round, "enemy", phrase("log.m7.wave"), "alert"),
+            );
+          }
+
+          if (judged.outcome !== "ongoing") {
+            set({
+              m7: { ...closed.clock, loss: judged.loss ?? null },
+              units: closed.units,
+              outcome: judged.outcome,
+              victoryReason: judged.victoryReason ?? null,
+              defeatReason: null,
+              isBusy: false,
+              combatLog: [
+                ...get().combatLog,
+                ...logs,
+                mission7OutcomeLog(get().round, judged),
+              ],
+            });
+            return;
+          }
+
+          set({
+            m7: closed.clock,
+            units: closed.units,
+            combatLog: [...get().combatLog, ...logs],
+          });
         }
 
         get().grid.decaySmoke(get().weather);
@@ -1552,6 +2647,10 @@ export function createAiTurnRunner(
             }
           }
 
+          const syncedM5 =
+            s.scenario === "mission5" && s.m5
+              ? syncMission5SmokeState(s.grid, s.m5)
+              : s.m5;
           const nextDerived = deriveSelectionData(
             s.grid,
             refreshedUnits,
@@ -1562,6 +2661,7 @@ export function createAiTurnRunner(
             s.blastZones,
             s.fogOfWarEnabled,
             s.scenario,
+            syncedM5,
           );
           const tutorialPatch = mirrorTutorialFields(
             { ...s.guidedTutorial, currentStep: nextGuidedStep },
@@ -1575,6 +2675,7 @@ export function createAiTurnRunner(
             turn: "player",
             smokeVersion: s.smokeVersion + 1,
             isBusy: false,
+            m5: syncedM5,
             units: refreshedUnits,
             selectedUnitId: finalSelectedId,
             activeFloor: finalFloor,
@@ -1591,11 +2692,19 @@ export function createAiTurnRunner(
                 nextRound,
                 "player",
                 phrase(
-                  s.scenario === "mission3"
-                    ? "log.m3.round.player"
-                    : s.scenario === "mission2"
-                      ? "log.m2.round.player"
-                      : "log.round.player",
+                  s.scenario === "mission7"
+                    ? "log.m7.round.player"
+                    : s.scenario === "mission6"
+                      ? "log.m6.round.player"
+                      : s.scenario === "mission5"
+                        ? "log.m5.round.player"
+                        : s.scenario === "mission4"
+                          ? "log.m4.round.player"
+                          : s.scenario === "mission3"
+                            ? "log.m3.round.player"
+                            : s.scenario === "mission2"
+                              ? "log.m2.round.player"
+                              : "log.round.player",
                   { count: nextRound },
                 ),
                 "info",

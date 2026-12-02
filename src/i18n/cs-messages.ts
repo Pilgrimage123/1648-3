@@ -236,6 +236,10 @@ export const csMessages = {
   "log.round.player": (p) => `--- Kolo ${p.count}: Útěk velkopřevora Colloreda ---`,
   "log.m2.round.player": (p) => `--- Kolo ${p.count}: Obrana Staroměstské mostecké věže ---`,
   "log.m3.round.player": (p) => `--- Kolo ${p.count}: Výsadek v prachovém dvoře ---`,
+  "log.m4.round.player": (p) => `--- Kolo ${p.count}: Obrana Staroměstských mlýnů ---`,
+  "log.m5.round.player": (p) => `--- Kolo ${p.count}: Optický telegraf v Klementinu ---`,
+  "log.m6.round.player": (p) => `--- Kolo ${p.count}: Kontramina u Koňské brány ---`,
+  "log.m7.round.player": (p) => `--- Kolo ${p.count}: Knihovna věků (Klementinum) ---`,
 
   "banner.alarm": () => "POPLACH! DO KRYTU!",
   "banner.captured": () => "ZAJAT ŠVÉDY! (2/2)",
@@ -353,6 +357,10 @@ export const csMessages = {
   "mod.verdictAim.detail": () => "Suchý prach z Klementina a dokonalá balistická dráha (+35 %)",
   "mod.heroicFocus": (p, ctx) => `${ctx.ability(p.abilityId) || "Zvláštní schopnost"} [5]`,
   "mod.heroicFocus.detail": () => "Taktické odhodlání (+15 % k zásahu)",
+  "mod.rallyRanks": () => "Rozkaz: Sevřít řady!",
+  "mod.rallyRanks.detail": () => "Velitelský rozkaz Hejtmana Kryštofa z Bukova (+10 % k zásahu)",
+  "mod.balbinInspire": () => "Kázání: Pro jazyk a paměť!",
+  "mod.balbinInspire.detail": () => "Povzbuzení Bohuslava Balbína v knihovním sále (+10 % k zásahu)",
   "mod.baseCrit": (p, ctx) => `Základní šance zbraně (${ctx.weapon(p.weaponId)})`,
   "mod.baseCrit.detail": (p) => `Bonus kritického poškození ${p.names ?? ""}`,
   "mod.flankCrit": () => "Obchvat / Nekrytý cíl",
@@ -492,6 +500,18 @@ export const csMessages = {
   "inspect.floor.m2.2": () => "Ochoz pod střechou (P2)",
   "inspect.floor.m3.0": () => "Prachový dvůr a sklad (P0)",
   "inspect.floor.m3.1": () => "Krytá lodžie (P1)",
+  "inspect.floor.m4.0": () => "Mlýnice, brod a náhon (P0)",
+  "inspect.floor.m4.1": () => "Sýpka a zdvihací strojovna (P1)",
+  "inspect.floor.m4.2": () => "Koruna vodárenské věže (P2)",
+  "inspect.floor.m5.0": () => "Dvůr, ambit a jezuitská tiskárna (P0)",
+  "inspect.floor.m5.1": () => "Knihovní galerie a ochoz (P1)",
+  "inspect.floor.m5.2": () => "Astronomická observatoř a zvonice (P2)",
+  "inspect.floor.m6.0": () => "Podkopná štola a hradební příkop (P0)",
+  "inspect.floor.m6.1": () => "Vnitřní val a zbrojnice (P1)",
+  "inspect.floor.m6.2": () => "Bastionová hláska Koňské brány (P2)",
+  "inspect.floor.m7.0": () => "Velký barokní knihovní sál a trezor (P0)",
+  "inspect.floor.m7.1": () => "Horní učenecká galerie a ochoz (P1)",
+  "inspect.floor.m7.2": () => "Klenbová lávka u velkého lustru (P2)",
   "inspect.unexplored.title": () => "Neprozkoumáno",
   "inspect.unexplored.summary": () =>
     "Toto pole je stále v temnotě. Kryt, dveře ani překážky odtud nejsou vidět.",
@@ -657,6 +677,214 @@ export const csMessages = {
     if (p.unitId === "player-ondrej") return "Ondřej je na lodžii.";
     return "Výsadek je na lodžii.";
   },
+
+  "log.m4.briefing": () =>
+    "12. srpna 1648 za úsvitu: Švédové pouštějí po Vltavě zápalný prám se sudy prachu na Staroměstské mlýny. Otevřete obě stavidla a spláchněte brod, nebo prostřelte sudy na pramu dřív, než narazí do kol!",
+  "log.m4.briefing.vent": () =>
+    "Pozor na moučný prach v uzavřené mlýnici: otevřete mlýnská vrata pro průvan (0 AP), než vypálí doutnáková mušketa!",
+  "log.m4.sluice.step": (p, ctx) =>
+    `Kolo ${p.dir === "tower" ? "věžového" : "západního"} stavidla pootočeno (${nom(ctx, p.unitId)}, stav ${p.progress ?? 1}/2).`,
+  "log.m4.sluice.flood": () =>
+    "OBĚ STAVIDLA OTEVŘENA! Hřmící příval Vltavy zaplavil mělký brod, smetl říční ženisty a odnesl zápalný prám bezpečně od mlýnských kol!",
+  "log.m4.grapple.attach": (p) =>
+    `Říční ženisté zachytili břeh kotevním hákem (háky: ${p.count ?? 1}/2) — hořící prám se nyní přibližuje rychleji (+3 pole za kolo)!`,
+  "log.m4.grapple.cut": (p, ctx) =>
+    `Švédský kotevní hák na břehu přesekán (${nom(ctx, p.unitId)}; zbývají háky: ${p.count ?? 0}/2).`,
+  "log.m4.barge.move": (p) =>
+    `Zápalný prám se posunul po proudu k mlýnskému náhonu (poloha x = ${p.x ?? 4}/14).`,
+  "log.m4.barge.kegHit": (p, ctx) =>
+    `Přesná rána (${nom(ctx, p.attackerId)}) prostřelila prachový sud na zápalném pramu! Zbývá sudů: ${p.count ?? 0}.`,
+  "log.m4.barge.kegSplash": (p) =>
+    `Tlaková vlna z výbuchu sudu zasáhla blízké jednotky u brodu (${p.count ?? 1}× −3 HP, otřesení)!`,
+  "log.m4.barge.kegSnap": () =>
+    "Exploze prachového sudu přetrhla jeden švédský kotevní hák a zpomalila prám!",
+  "log.m4.barge.sunk": () =>
+    "OBA SUDY NA PRAMU VYBUCHLY! Hořící švédský prám se rozlomil uprostřed proudu a klesl ke dnu Vltavy!",
+  "log.m4.flour.ignite": () =>
+    "VÝBUCH MOUČNÉHO PRACHU! Jiskra z doutnákové muškety v nevyvětrané mlýnici zažehla oblak mouky (−3 HP uvnitř a požár mlýnice)!",
+  "log.m4.flour.vented": () =>
+    "PRŮVAN V MLÝNICI: Otevřená mlýnská vrata odvětrala moučný prach — doutnákové muškety už mlýnici nezapálí.",
+  "log.m4.fire.doused": (p, ctx) =>
+    `Požár v mlýnici uhašen (${nom(ctx, p.unitId)}) a nejhustší dým rozehnán!`,
+  "log.m4.compress": (p, ctx) =>
+    `${nom(ctx, p.attackerId)} přiložila octovou roušku a obklad pro ${acc(ctx, p.targetId)} (+4 HP, zrušeno zadýmení a otřesení).`,
+  "log.m4.victory.flood": () =>
+    "Voda z obou stavidel zaplavila brod a strhla zápalný prám pryč po proudu. Staroměstské mlýny i vodárenská věž stojí dál!",
+  "log.m4.victory.barge": () =>
+    "Zápalný prám šel po dvou přesných zásazích ke dnu uprostřed Vltavy. Mlýnice zůstala uchráněna před ohněm!",
+  "log.m4.loss.burned": () =>
+    "Staroměstská mlýnice vzplanula! Plameny pohltily dřevěná kola i sýpku a zásobování Starého Města chlebem a vodou padlo.",
+  "log.m4.loss.sipek": () =>
+    "Mistr Prokop Šípek padl. Bez staroměstského stárka nikdo nedokázal udržet náhon a mlýny v chodu.",
+  "log.m4.loss.wiped": () =>
+    "Všichni obránci Staroměstských mlýnů padli.",
+
+  "banner.m4.sluice": () => "STAVIDLO!",
+  "banner.m4.flood": () => "PŘÍVAL VLTAVY!",
+  "banner.m4.grappleCut": () => "HÁK PŘESEKÁN!",
+  "banner.m4.bargeHit": () => "SUD NA PRAMU!",
+  "banner.m4.flourBlast": () => "MOUČNÝ PRACH −3 HP!",
+  "banner.m4.compress": () => "OCTOVÁ ROUŠKA +4 HP",
+  "banner.m4.douse": () => "POŽÁR UHAŠEN!",
+
+  "log.m5.briefing": () =>
+    "28. září 1648, Noc na sv. Václava: Švédské moždíře z Letné ostřelují Staré Město. Rozsviťte parabolické zrcadlo na hvězdárně Klementina (P2) na 2 nezakrytá kola pro staroměstské dělo od Františka — a chraňte tiskárnu v přízemí!",
+  "log.m5.briefing.light": () =>
+    "Paprsek zrcadla osvětlí noční dvůr v Barokním šerosvitu, ale přivolá telegrafované rány z letenských moždířů. Zacloněním zrcadla ostřelování zastavíte.",
+  "log.m5.mirror.lit": (p, ctx) =>
+    `${nom(ctx, p.unitId)} seřídil parabolické zrcadlo — zlatý paprsek prořízl tmu nádvoří Klementina a míří k Františku!`,
+  "log.m5.mirror.align": (p, ctx) =>
+    `${nom(ctx, p.unitId)} pootočil parabolické zrcadlo do azimutu (seřízení ${p.progress ?? 1}/2).`,
+  "log.m5.mirror.shutter": (p, ctx) =>
+    `${nom(ctx, p.unitId)} zaclonil parabolické zrcadlo — dvůr se vrátil do nočního šerosvitu a letenské moždíře ztratily cíl.`,
+  "log.m5.mirror.misaligned": () =>
+    "TLAKOVÁ VLNA MOŽDÍŘE ROZLADILA ZRCADLO! Paprsek zhasl a optický signál je nutné znovu seřídit (0/2).",
+  "log.m5.signal.progress": (p) =>
+    `OPTICKÝ TELEGRAF POTVRZEN (${p.progress ?? 1}/2): Staroměstská baterie u Františka zachytila azimut z Klementina!`,
+  "log.m5.signal.blocked": () =>
+    "PAPRSKY ZATMENY DÝMEM: Švédské dýmové hrnce v koridoru zablokovaly světelný telegraf — vyčistěte dým Eliášovým hasícím vakem!",
+  "log.m5.mortar.telegraph": (p) =>
+    `VÝSTRAHA Z LETNÉ: Švédská baterie zaměřila světlo Klementina! Na konci švédského tahu dopadnou ${p.count ?? 2} moždířové bomby (zóny 3×3)!`,
+  "log.m5.mortar.impact": (p) =>
+    `DOPAD MOŽDÍŘŮ Z LETNÉ: ${p.count ?? 1}× zásah zóny 3×3 (5 HP, −2 zbroj, dým a kráter)!`,
+  "log.m5.bell.ring": (p, ctx) =>
+    `${nom(ctx, p.unitId)} rozezněl bronzový zvon Klementina! Obránci setřásli otřesení a švédští žháři v přízemí byli na 1 kolo vylákáni zpět do dvora.`,
+  "log.m5.sandbag": (p, ctx) =>
+    `${nom(ctx, p.unitId)} vrhl hasící vak s pískem a vápnem na [${p.x}, P${p.y}, ${p.z}] — rozptýlen dým (${p.count ?? 0} polí) a zklidněni obránci!`,
+  "log.m5.barricade.set": (p, ctx) =>
+    `${nom(ctx, p.unitId)} zazávorovala ${ctx.door(p.doorId)} dubovou kládou — Švédové ztratí celý tah jejím prorážením.`,
+  "log.m5.barricade.broken": (p, ctx) =>
+    `${nom(ctx, p.unitId)} rozsekal dubovou závoru u ${ctx.door(p.doorId)} a vyčerpal tím celý svůj tah!`,
+  "log.m5.plates.saved": (p, ctx) =>
+    `${nom(ctx, p.unitId)} vynesla mědirytinové mapy opevnění z lisu do bezpečí — ochrání tiskárnu před jedním žhářským útokem!`,
+  "log.m5.plates.absorbed": () =>
+    "ZACHRÁNĚNÉ MĚDIRYTINY POHLTILY ŽHÁŘSKÝ ÚTOK: Plameny nenašly napuštěné desky a tiskařský lis odolal!",
+  "log.m5.press.arson": (p) =>
+    `ŽHÁŘI ZAPÁLILI TISKÁRNU! Tiskařské lisy utrpěly −${p.damage ?? 4} HP (zbývá ${p.hp ?? 0}/12 HP)!`,
+  "log.m5.smokepot": (p, ctx) =>
+    `${nom(ctx, p.unitId)} mrštil kouřový hrnec do optického koridoru na [${p.x}, ${p.z}] — hustý dým dusí paprsek!`,
+  "log.m5.victory.letna": () =>
+    "DRUHÉ KOLO TELEGRAFU DOKONČENO! Staroměstská baterie u Františka vypálila podle Tadeášova azimutu a jediným úderem rozmetala švédské moždíře na Letné!",
+  "log.m5.victory.held": () =>
+    "Švédský žhářský a přepadový oddíl v Klementinu byl zničen! Tiskárna i astronomická observatoř zůstaly v rukou Pražanů.",
+  "log.m5.loss.press": () =>
+    "Jezuitská tiskárna lehla popelem! Spolu s lisy shořely plány opevnění i kroniky Starého Města.",
+  "log.m5.loss.tadeas": () =>
+    "Magistr Tadeáš Krumlovský padl na ochozu hvězdárny. Bez jeho výpočtů nedokázala staroměstská baterie zaměřit letenské moždíře.",
+  "log.m5.loss.wiped": () =>
+    "Všichni obránci Klementina padli během svatováclavské noci.",
+
+  "banner.m5.mirrorLit": () => "PAPRSKY K LETNÉ!",
+  "banner.m5.mirrorAlign": (p) => `ZRCADLO ${p.progress ?? 1}/2`,
+  "banner.m5.mirrorShutter": () => "ZRCADLO ZACLONĚNO",
+  "banner.m5.bell": () => "ZVON KLEMENTINA!",
+  "banner.m5.sandbag": () => "DÝM ROZPTÝLEN!",
+  "banner.m5.barricade": () => "DVEŘE ZAZÁVOROVÁNY!",
+  "banner.m5.plates": () => "MĚDIRYTINY ZACHRÁNĚNY!",
+  "banner.m5.mortar": () => "MOŽDÍŘ Z LETNÉ!",
+  "banner.m5.smokepot": () => "DÝMOVÝ HRNEC!",
+
+  "log.m6.briefing": () =>
+    "25. října 1648, bouřková noc u Koňské brány: Švédští minéři podkopávají vnitřní val Nového Města. Dopravte bronzovou zvonovou petardu ze zbrojnice (P1) do podkopné komory (P0), odjistěte ji a unikněte před závalem!",
+  "log.m6.briefing.silent": () =>
+    "PAMĚŤ KRONIKY (TICHÁ BATERIE Z MISE 3): Švédským minérům chybí prach — podkop u Koňské brány bude potřebovat 5 kol místo 4!",
+  "log.m6.petard.pickup": (p, ctx) =>
+    `${nom(ctx, p.unitId)} zvedl těžkou bronzovou zvonovou petardu.`,
+  "log.m6.petard.pass": (p, ctx) =>
+    `${nom(ctx, p.attackerId)} předal bronzovou zvonovou petardu spolubojovníkovi (${acc(ctx, p.targetId)}).`,
+  "log.m6.petard.drop": (p, ctx) =>
+    `${nom(ctx, p.unitId)} padl a bronzová zvonová petarda zůstala ležet na [${p.x}, P${p.y}, ${p.z}]!`,
+  "log.m6.petard.plant": (p, ctx) =>
+    `${nom(ctx, p.unitId)} usadil zvonovou petardu přímo do výbuchové komory podkopu! Zbývá odjistit roznětku.`,
+  "log.m6.petard.armStep": (p, ctx) =>
+    `${nom(ctx, p.unitId)} utahuje roznětku zvonové petardy (${p.progress ?? 1}/2).`,
+  "log.m6.petard.armed": (p, ctx) =>
+    `ZVONOVÁ PETARDA ODJIŠTĚNA (${nom(ctx, p.unitId)})! Máte 1 KOLO EVAKUACE — opusťte východní část štoly (x ≥ 11) na schodiště nebo nad zem!`,
+  "log.m6.brace": (p, ctx) =>
+    `${nom(ctx, p.unitId)} vzepřel klenbu štoly dubovými trámky — postup švédského podkopu zpomalen (${p.progress ?? 0}/${p.required ?? 4})!`,
+  "log.m6.rally": (p, ctx) =>
+    `${nom(ctx, p.unitId)} zavelel „Sevřít řady!“ — ${p.count ?? 1} obránci setřásli otřesení a získali +10 % k zásahu.`,
+  "log.m6.ropeDrop": (p, ctx) =>
+    `${nom(ctx, p.unitId)} použila vorařskou smyčku v šachtě do patra P${p.floor ?? 0}.`,
+  "log.m6.bulkhead.breach": (p, ctx) =>
+    `TENKÁ PŘEPÁŽKA PROLOMENA (${nom(ctx, p.unitId)}): Průvan z příkopu okamžitě odvětral všechen dým ve štole (${p.count ?? 0} polí) a otevřel severní obchvat za minéry!`,
+  "log.m6.bulkhead.blast": (p) =>
+    `VÝBUCH PROLOMIL TENKOU PŘEPÁŽKU ŠTOLY: Průvan z deštivého příkopu okamžitě odvětral dým ve štole (${p.count ?? 0} polí) a otevřel obchvat!`,
+  "log.m6.mine.advance": (p) =>
+    `Švédští minéři prohloubili podkop pod vnitřním valem (${p.progress ?? 1}/${p.required ?? 4})!`,
+  "log.m6.wave": () =>
+    "GENERÁLNÍ ÚTOK: Východním průlomem vtrhla záloha švédských kyrysníků a mušketýrů!",
+  "log.m6.countermine.detonate": (p) =>
+    `KONTRAMINA VYBUCHLA! Bronzová zvonová petarda strhla celou východní část podkopu (zavaleno ${p.count ?? 0} vojáků)!`,
+  "log.m6.victory.sealed": () =>
+    "PODKOP ZAVALEN! Kontramina zničila švédskou štolu i s minéry a obránci bezpečně unikli. Koňská brána a Nové Město pražské odolaly generálnímu útoku!",
+  "log.m6.victory.held": () =>
+    "PRŮLOM UDRŽEN! Všichni švédští minéři i kyrysníci u Koňské brány byli rozprášeni dřív, než podkop narušil hradbu!",
+  "log.m6.loss.collapsed": () =>
+    "VNITŘNÍ VAL SE ZŘÍTIL! Švédský podkop vybuchl dřív, než obránci odpálili kontraminu, a průlomem se přivalila celá Wittenbergova pěchota.",
+  "log.m6.loss.krystof": () =>
+    "Hejtman Kryštof z Bukova padl u Koňské brány. Bez velitele novoměstské setniny se obrana průlomu zhroutila.",
+  "log.m6.loss.wiped": () =>
+    "Všichni obránci Koňské brány padli během bouřkové noci 25. října 1648.",
+
+  "banner.m6.petard": () => "ZVONOVÁ PETARDA!",
+  "banner.m6.armed": () => "ROZNĚTKA HOŘÍ · 1 KOLO!",
+  "banner.m6.brace": () => "KLENBA PODEPŘENA −1",
+  "banner.m6.rally": () => "SEVŘÍT ŘADY! +10 %",
+  "banner.m6.rope": () => "VORAŘSKÁ SMYČKA!",
+  "banner.m6.bulkhead": () => "PRŮVAN · ŠTOLA VYVĚTRÁNA!",
+  "banner.m6.detonate": () => "KONTRAMINA ZAVALILA ŠTOLU!",
+
+  "log.m7.briefing": () =>
+    "31. října 1648, podvečer Všech svatých: Švédské knižní komando komisaře Johana Holma vtrhlo do Barokního knihovního sálu Klementina pro tři královské kodexy. Přeneste alespoň 2 kodexy do jižního archivního trezoru (P0) nebo rozprašte lupiče — a nenechte Švédy vynést dva rukopisy severním portálem!",
+  "log.m7.briefing.prepared": () =>
+    "PAMĚŤ KRONIKY (OBRANA KOŇSKÉ BRÁNY Z MISE 6): Zpráva o odraženém průlomu dala Balbínovi náskok — severní portál knihovny je zazávorovaný a Mistr Kašpar má o 1 petardu navíc!",
+  "log.m7.codex.pickup": (p, ctx) =>
+    `${nom(ctx, p.unitId)} uchopil vzácný rukopis (${p.names ?? "kodex"}).`,
+  "log.m7.codex.pass": (p, ctx) =>
+    `${nom(ctx, p.attackerId)} předal vzácný rukopis (${p.names ?? "kodex"}) spolubojovníkovi (${acc(ctx, p.targetId)}).`,
+  "log.m7.codex.secure": (p, ctx) =>
+    `KODEX V BEZPEČÍ! ${nom(ctx, p.unitId)} uzamkl ${p.names ?? "kodex"} za železnou mříží archivního trezoru (${p.progress ?? 1}/3)!`,
+  "log.m7.codex.drop": (p, ctx) =>
+    `${nom(ctx, p.unitId)} upustil vzácný rukopis (${p.names ?? "kodex"}) na podlahu knihovny [${p.x}, P${p.y}, ${p.z}]!`,
+  "log.m7.codex.knockback": (p, ctx) =>
+    `RÁNA VYRAZILA KOŘIST! ${nom(ctx, p.unitId)} upustil ${p.names ?? "kodex"} na mramorovou dlažbu!`,
+  "log.m7.codex.looted": (p, ctx) =>
+    `POPLACH V SÁLE! ${nom(ctx, p.unitId)} strhl z pultu ${p.names ?? "kodex"} a prchá k severnímu portálu!`,
+  "log.m7.codex.stolen": (p) =>
+    `RUKOPIS ULUPEN! Švédské komando odneslo ${p.names ?? "kodex"} severním portálem do noci (${p.count ?? 1}/2)!`,
+  "log.m7.chandelier.drop": (p, ctx) =>
+    `PÁD VELKÉHO BAROKNÍHO LUSTRU (${nom(ctx, p.unitId)})! Masivní mosazný kruh rozdrtil střed lodi (${p.count ?? 0} zasažených, −10 HP, −2 zbroj) a zasypal sál žhavými uhlíky!`,
+  "log.m7.window.open": (p, ctx) =>
+    `PRŮVAN Z KLERESTORIA (${nom(ctx, p.unitId)}): Vysoké barokní okno na P1 se rozlétlo — podvečerní vítr okamžitě vyvětral dým z hlavní lodi (${p.count ?? 0} polí)!`,
+  "log.m7.door.bolted": (p, ctx) =>
+    `${nom(ctx, p.unitId)} zaklínil ${ctx.door(p.doorId)} těžkou železnou závorou — lupiči budou muset ztratit tah jejím vyražením.`,
+  "log.m7.door.broken": (p, ctx) =>
+    `${nom(ctx, p.unitId)} vyrazil železnou závoru u ${ctx.door(p.doorId)} a vyčerpal tím celý tah!`,
+  "log.m7.inspire": (p, ctx) =>
+    `${nom(ctx, p.unitId)} pozvedl hlas pod klenbou: „Pro jazyk a paměť!“ — ${p.count ?? 1} obránci setřásli otřesení a získali +10 % k zásahu.`,
+  "log.m7.wave": () =>
+    "DRUHÁ VLNA U PORTÁLU: Severním vchodem vtrhl záložní lupič kodexů se švédským granátníkem!",
+  "log.m7.victory.sealed": () =>
+    "KODEXY ZACHRÁNĚNY! Železná mříž archivního trezoru zaklapla za královskými rukopisy. Barokní sál Klementina i česká paměť zůstaly nedobyty!",
+  "log.m7.victory.routed": () =>
+    "KNIŽNÍ KOMANDO ROZPRÁŠENO! Komisař Johan Holm a jeho lupiči byli v knihovním sále zcela vyřazeni. Všechny rukopisy Klementina zůstávají v Praze!",
+  "log.m7.loss.stolen": () =>
+    "PAMĚŤ ZEMĚ ULUPENA! Švédské komando odneslo dva královské kodexy severním portálem k vozům směřujícím do Stockholmu.",
+  "log.m7.loss.balbin": () =>
+    "Bohuslav Balbín padl pod klenbou knihovního sálu. Bez jeho vedení nedokázali obránci uchránit klementinský poklad.",
+  "log.m7.loss.wiped": () =>
+    "Všichni obránci Barokního knihovního sálu Klementina padli v předvečer Všech svatých roku 1648.",
+
+  "banner.m7.codexPickup": () => "KODEX UCHOPEN!",
+  "banner.m7.codexPass": () => "KODEX PŘEDÁN!",
+  "banner.m7.codexSecure": () => "KODEX V TREZORU!",
+  "banner.m7.codexDropped": () => "KODEX VYRAŽEN!",
+  "banner.m7.codexLooted": () => "LUPIČ MÁ KODEX!",
+  "banner.m7.chandelier": () => "PÁD VELKÉHO LUSTRU!",
+  "banner.m7.window": () => "KLERESTORIUM · PRŮVAN!",
+  "banner.m7.bolt": () => "PORTÁL ZAZÁVOROVÁN!",
+  "banner.m7.inspire": () => "PRO JAZYK A PAMĚŤ! +10 %",
 } satisfies Record<string, MessageFn>;
 
 export type MessageId = keyof typeof csMessages;

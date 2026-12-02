@@ -205,6 +205,74 @@ test("resolves distinct historically authentic 1648 Swedish profiles distinguish
   assert.equal(student.headgear, "student_hat");
   assert.equal(student.primaryWeapon, "student_pistol");
 
+  // 9. Mission 6 (Kontramina) defenders & Swedish sappers/cuirassiers
+  const krystof = resolveSwedishProfile("commander", "player-krystof", "mission6", "player");
+  assert.equal(krystof?.id, "krystof_captain");
+  const ludvik = resolveSwedishProfile("ranger", "player-ludvik", "mission6", "player");
+  assert.equal(ludvik?.id, "ludvik_bellfounder");
+  const dorota = resolveSwedishProfile("sniper", "player-dorota", "mission6", "player");
+  assert.equal(dorota?.id, "dorota_raftswoman");
+  const m6Miner = resolveSwedishProfile("ranger", "enemy-miner-1", "mission6", "enemy");
+  assert.equal(m6Miner?.id, "m6_miner");
+  const m6Cuirassier = resolveSwedishProfile("trooper", "enemy-cuirassier-1", "mission6", "enemy");
+  assert.equal(m6Cuirassier?.id, "m6_cuirassier");
+
+  // 10. Mission 7 (Knihovna věků) defenders & Queen Christina's book-looting detachment
+  const balbin = resolveSwedishProfile("commander", "player-balbin", "mission7", "player");
+  assert.equal(balbin?.id, "balbin_scholar");
+  assert.equal(balbin?.garmentCut, "jesuit_cassock");
+  assert.equal(balbin?.headgear, "jesuit_biretta");
+  assert.equal(balbin?.hasGorget, false);
+  const kaspar = resolveSwedishProfile("ranger", "player-kaspar", "mission7", "player");
+  assert.equal(kaspar?.id, "kaspar_bookbinder");
+  assert.equal(kaspar?.hasLeatherApron, true);
+  assert.equal(kaspar?.garmentCut, "artisan_civilian");
+  assert.equal(kaspar?.headgear, "artisan_cap");
+  assert.equal(kaspar?.hasGorget, false);
+  const veronika = resolveSwedishProfile("sniper", "player-veronika", "mission7", "player");
+  assert.equal(veronika?.id, "veronika_marksman");
+  assert.equal(veronika?.garmentCut, "baroque_gown_burgher");
+  assert.equal(veronika?.headgear, "baroque_bonnet");
+  assert.equal(veronika?.beard, "feminine");
+  assert.equal(veronika?.sash, null);
+  const libStudent = resolveSwedishProfile("trooper", "player-lib-student-1", "mission7", "player");
+  assert.equal(libStudent?.id, "klementinum_student");
+  assert.equal(libStudent?.garmentCut, "scholar_gown");
+  const holm = resolveSwedishProfile("commander", "enemy-holm", "mission7", "enemy");
+  assert.equal(holm?.id, "m7_holm_commissar");
+  const looter = resolveSwedishProfile("ranger", "enemy-looter-1", "mission7", "enemy");
+  assert.equal(looter?.id, "m7_book_looter");
+
+  // 11. All Baroque female defenders wear historically authentic 1648 women's attire (gowns, bonnets/coifs/headscarves, no military sash)
+  const klara = resolveSwedishProfile("sniper", "player-klara", "mission4", "player");
+  const barbora = resolveSwedishProfile("ranger", "player-barbora", "mission5", "player");
+  for (const female of [veronika, klara, barbora, dorota]) {
+    assert.ok(female);
+    assert.equal(female.beard, "feminine");
+    assert.ok(
+      female.garmentCut === "baroque_gown_burgher" ||
+        female.garmentCut === "baroque_gown_artisan",
+      `${female.id} should wear an authentic Baroque gown`,
+    );
+    assert.ok(
+      female.headgear === "baroque_bonnet" ||
+        female.headgear === "linen_coif" ||
+        female.headgear === "headscarf",
+      `${female.id} should wear authentic Baroque feminine headgear`,
+    );
+    assert.equal(female.sash, null);
+    assert.equal(female.hasCloak, false);
+  }
+
+  // 12. Male guild artisans wear civilian waistcoats/aprons (not military buff-coats or steel gorgets)
+  const sipek = resolveSwedishProfile("ranger", "player-sipek", "mission4", "player");
+  const elias = resolveSwedishProfile("sniper", "player-elias", "mission5", "player");
+  for (const artisan of [kaspar, sipek, elias, ludvik, havel]) {
+    assert.ok(artisan);
+    assert.equal(artisan.garmentCut, "artisan_civilian");
+    assert.equal(artisan.hasGorget, false);
+  }
+
   // Every profile carries authentic 1648 weathering (Colloredo's indoor nightshirt has lighter dust than trench troops)
   for (const profile of getAllSwedishProfiles()) {
     assert.ok(profile.mudIntensity > 0.1 && profile.mudIntensity <= 1);

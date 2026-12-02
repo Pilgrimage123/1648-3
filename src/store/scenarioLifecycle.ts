@@ -20,6 +20,30 @@ import {
   createMission3Units,
   freshClock as freshMission3Clock,
 } from "../core/mission3";
+import {
+  createMission4Grid,
+  createMission4Units,
+  freshClock as freshMission4Clock,
+  SIPEK_ID,
+} from "../core/mission4";
+import {
+  createMission5Clock,
+  createMission5Grid,
+  createMission5Units,
+  TADEAS_ID,
+} from "../core/mission5";
+import {
+  createMission6Grid,
+  createMission6Units,
+  initialMission6Clock,
+  KRYSTOF_ID,
+} from "../core/mission6";
+import {
+  BALBIN_ID,
+  createMission7Grid,
+  createMission7Units,
+  initialMission7Clock,
+} from "../core/mission7";
 import type {
   GuidedTutorialState,
   GuidedTutorialStep,
@@ -143,6 +167,213 @@ export function buildScenarioResetState(state: GameStoreState): Partial<GameStor
     unitFx: {},
   };
 
+  if (state.scenario === "mission7") {
+    const nextGrid = createMission7Grid(state.campaign);
+    const party = createMission7Units(state.campaign).map((unit) => {
+      const projected = projectUnit(unit);
+      return unit.shortName ? { ...projected, shortName: unit.shortName } : projected;
+    });
+    const firstId = BALBIN_ID;
+    const m7Weather: WeatherType = "clear";
+    const freshM7 = initialMission7Clock(state.campaign);
+    const nextDerived = deriveSelectionData(
+      nextGrid,
+      party,
+      firstId,
+      m7Weather,
+      null,
+      undefined,
+      [],
+      false,
+      "mission7",
+    );
+    const guided = createDefaultGuidedTutorial("mission7");
+    return {
+      ...baseCleared,
+      weather: m7Weather,
+      scenario: "mission7",
+      m2: null,
+      m3: null,
+      m4: null,
+      m5: null,
+      m6: null,
+      m7: freshM7,
+      grid: nextGrid,
+      units: nextDerived.units,
+      reinforcementsSpawned: true,
+      reinforcementRound: 99,
+      ...mirrorTutorialFields(guided, "mission7", null),
+      selectedUnitId: firstId,
+      activeFloor: 1,
+      renderMode: state.preferredRenderMode,
+      fogOfWarEnabled: false,
+      fogSnapshot: nextDerived.fogSnapshot,
+      reachableTiles: nextDerived.reachableTiles,
+      visibleTargets: nextDerived.visibleTargets,
+      visibleMeleeTargets: nextDerived.visibleMeleeTargets,
+      selectedTargetId: nextDerived.selectedTargetId,
+      revealedPodEnemyIds: new Set(nextDerived.fogSnapshot.visibleEnemyIds),
+      combatLog: [
+        makeLog(1, "player", phrase("log.m7.briefing"), "alert"),
+        ...(state.campaign.mission6CountermineHeld
+          ? [makeLog(1, "player", phrase("log.m7.briefing.prepared"), "story")]
+          : []),
+      ],
+    };
+  }
+
+  if (state.scenario === "mission6") {
+    const nextGrid = createMission6Grid();
+    const party = createMission6Units().map((unit) => projectUnit(unit));
+    const firstId = KRYSTOF_ID;
+    const m6Weather: WeatherType = "rain";
+    const freshM6 = initialMission6Clock(state.campaign);
+    const nextDerived = deriveSelectionData(
+      nextGrid,
+      party,
+      firstId,
+      m6Weather,
+      null,
+      undefined,
+      [],
+      false,
+      "mission6",
+    );
+    const guided = createDefaultGuidedTutorial("mission6");
+    return {
+      ...baseCleared,
+      weather: m6Weather,
+      scenario: "mission6",
+      m2: null,
+      m3: null,
+      m4: null,
+      m5: null,
+      m6: freshM6,
+      m7: null,
+      grid: nextGrid,
+      units: nextDerived.units,
+      reinforcementsSpawned: true,
+      reinforcementRound: 99,
+      ...mirrorTutorialFields(guided, "mission6", null),
+      selectedUnitId: firstId,
+      activeFloor: 1,
+      renderMode: state.preferredRenderMode,
+      fogOfWarEnabled: false,
+      fogSnapshot: nextDerived.fogSnapshot,
+      reachableTiles: nextDerived.reachableTiles,
+      visibleTargets: nextDerived.visibleTargets,
+      visibleMeleeTargets: nextDerived.visibleMeleeTargets,
+      selectedTargetId: nextDerived.selectedTargetId,
+      revealedPodEnemyIds: new Set(nextDerived.fogSnapshot.visibleEnemyIds),
+      combatLog: [
+        makeLog(1, "player", phrase("log.m6.briefing"), "alert"),
+        ...(state.campaign.mission3SilentBattery
+          ? [makeLog(1, "player", phrase("log.m6.briefing.silent"), "story")]
+          : []),
+      ],
+    };
+  }
+
+  if (state.scenario === "mission5") {
+    const nextGrid = createMission5Grid();
+    const party = createMission5Units().map((unit) => projectUnit(unit));
+    const firstId = TADEAS_ID;
+    const m5Weather: WeatherType = "clear";
+    const freshM5 = createMission5Clock();
+    const nextDerived = deriveSelectionData(
+      nextGrid,
+      party,
+      firstId,
+      m5Weather,
+      null,
+      undefined,
+      [],
+      true,
+      "mission5",
+      freshM5,
+    );
+    const guided = createDefaultGuidedTutorial("mission5");
+    return {
+      ...baseCleared,
+      weather: m5Weather,
+      scenario: "mission5",
+      m2: null,
+      m3: null,
+      m4: null,
+      m5: freshM5,
+      m6: null,
+      m7: null,
+      grid: nextGrid,
+      units: nextDerived.units,
+      reinforcementsSpawned: true,
+      reinforcementRound: 99,
+      ...mirrorTutorialFields(guided, "mission5", null),
+      selectedUnitId: firstId,
+      activeFloor: 2,
+      renderMode: state.preferredRenderMode,
+      fogOfWarEnabled: true,
+      fogSnapshot: nextDerived.fogSnapshot,
+      reachableTiles: nextDerived.reachableTiles,
+      visibleTargets: nextDerived.visibleTargets,
+      visibleMeleeTargets: nextDerived.visibleMeleeTargets,
+      selectedTargetId: nextDerived.selectedTargetId,
+      revealedPodEnemyIds: new Set(nextDerived.fogSnapshot.visibleEnemyIds),
+      combatLog: [
+        makeLog(1, "player", phrase("log.m5.briefing"), "alert"),
+        makeLog(1, "player", phrase("log.m5.briefing.light"), "story"),
+      ],
+    };
+  }
+
+  if (state.scenario === "mission4") {
+    const nextGrid = createMission4Grid();
+    const party = createMission4Units().map((unit) => projectUnit(unit));
+    const firstId = SIPEK_ID;
+    const m4Weather: WeatherType = "fog";
+    const nextDerived = deriveSelectionData(
+      nextGrid,
+      party,
+      firstId,
+      m4Weather,
+      null,
+      undefined,
+      [],
+      false,
+      "mission4",
+    );
+    const guided = createDefaultGuidedTutorial("mission4");
+    return {
+      ...baseCleared,
+      weather: m4Weather,
+      scenario: "mission4",
+      m2: null,
+      m3: null,
+      m4: freshMission4Clock(),
+      m5: null,
+      m6: null,
+      m7: null,
+      grid: nextGrid,
+      units: nextDerived.units,
+      reinforcementsSpawned: true,
+      reinforcementRound: 99,
+      ...mirrorTutorialFields(guided, "mission4", null),
+      selectedUnitId: firstId,
+      activeFloor: 0,
+      renderMode: state.preferredRenderMode,
+      fogOfWarEnabled: false,
+      fogSnapshot: nextDerived.fogSnapshot,
+      reachableTiles: nextDerived.reachableTiles,
+      visibleTargets: nextDerived.visibleTargets,
+      visibleMeleeTargets: nextDerived.visibleMeleeTargets,
+      selectedTargetId: nextDerived.selectedTargetId,
+      revealedPodEnemyIds: new Set(nextDerived.fogSnapshot.visibleEnemyIds),
+      combatLog: [
+        makeLog(1, "player", phrase("log.m4.briefing"), "alert"),
+        makeLog(1, "player", phrase("log.m4.briefing.vent"), "story"),
+      ],
+    };
+  }
+
   if (state.scenario === "mission3") {
     const nextGrid = createMission3Grid();
     const party = createMission3Units(state.campaign).map((unit) => projectUnit(unit));
@@ -165,6 +396,10 @@ export function buildScenarioResetState(state: GameStoreState): Partial<GameStor
       scenario: "mission3",
       m2: null,
       m3: freshMission3Clock(),
+      m4: null,
+      m5: null,
+      m6: null,
+      m7: null,
       grid: nextGrid,
       units: nextDerived.units,
       reinforcementsSpawned: true,
@@ -212,6 +447,10 @@ export function buildScenarioResetState(state: GameStoreState): Partial<GameStor
       scenario: "mission2",
       m2: freshMission2Clock(nextUnits),
       m3: null,
+      m4: null,
+      m5: null,
+      m6: null,
+      m7: null,
       grid: nextGrid,
       units: nextDerived.units,
       reinforcementsSpawned: true,
@@ -258,6 +497,10 @@ export function buildScenarioResetState(state: GameStoreState): Partial<GameStor
     scenario: "mission1",
     m2: null,
     m3: null,
+    m4: null,
+    m5: null,
+    m6: null,
+    m7: null,
     grid: nextGrid,
     units: nextUnits,
     reinforcementsSpawned: false,
@@ -392,7 +635,7 @@ export function createScenarioLifecycleActions(set: StoreSet, get: StoreGet) {
       set((s) => buildScenarioResetState(s));
     },
 
-    beginScenario: (scenario: "mission1" | "mission2" | "mission3") => {
+    beginScenario: (scenario: ScenarioId) => {
       set((s) => buildScenarioResetState({ ...s, scenario }));
     },
 

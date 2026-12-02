@@ -10,10 +10,10 @@ import {
 } from "./baroqueMaterials";
 import type { ScenarioId, WeatherType } from "../../core/types";
 
-const SCENARIOS: ScenarioId[] = ["mission1", "mission2", "mission3"];
+const SCENARIOS: ScenarioId[] = ["mission1", "mission2", "mission3", "mission4", "mission5", "mission6", "mission7"];
 const WEATHERS: WeatherType[] = ["clear", "rain", "fog"];
 
-test("Baroque lighting profiles produce valid calibrated ranges across all 3 missions and weathers", () => {
+test("Baroque lighting profiles produce valid calibrated ranges across all 7 missions and weathers", () => {
   for (const scenario of SCENARIOS) {
     for (const weather of WEATHERS) {
       const profile = getBaroqueLightingProfile(scenario, weather);

@@ -113,6 +113,8 @@ export interface Mission4TurnStep {
   clock: Mission4Clock;
   units: UnitData[];
   flourIgnited?: boolean;
+  splashVictimIds?: string[];
+  grappleSnapped?: boolean;
 }
 
 const HOLD: EnemyAiDecision = {
@@ -146,8 +148,33 @@ function copyCoord(c: GridCoord): GridCoord {
   return { x: c.x, y: c.y, z: c.z };
 }
 
-function bargeCoord(clock: Mission4Clock): GridCoord {
+export function bargeCoord(clock: Mission4Clock): GridCoord {
   return { x: Math.min(BARGE_IMPACT_X, Math.max(BARGE_START_X, clock.bargeX)), y: 0, z: clock.bargeZ };
+}
+
+export function getBargeSpeed(clock: Mission4Clock): number {
+  return clock.grappleCount > 0 ? 3 : 2;
+}
+
+export function getBargeNextTurnX(clock: Mission4Clock): number {
+  if (clock.flooded || clock.bargeKegsRemaining <= 0) return clock.bargeX;
+  return Math.min(BARGE_IMPACT_X, clock.bargeX + getBargeSpeed(clock));
+}
+
+export function getBargeTurnsToImpact(clock: Mission4Clock): number {
+  if (clock.flooded || clock.bargeKegsRemaining <= 0) return 0;
+  const remaining = Math.max(0, BARGE_IMPACT_X - clock.bargeX);
+  return Math.ceil(remaining / getBargeSpeed(clock));
+}
+
+export function getBargeKegSplashTargets(
+  clock: Mission4Clock,
+  units: UnitData[],
+): UnitData[] {
+  const center = bargeCoord(clock);
+  return units.filter(
+    (u) => isUnitFighting(u) && chebyshevSameFloor(u.pos, center) <= 2,
+  );
 }
 
 export function freshClock(): Mission4Clock {
@@ -252,6 +279,10 @@ export function createMission4Grid(): GridSystem {
   grid.setObstacle({ x: 15, y: 0, z: 11 }, "low_wall");
   grid.setObstacle({ x: 17, y: 0, z: 12 }, "low_wall");
 
+  // Quay flanking cover (north & south of the ford, keeping FORD_TILES unobstructed)
+  grid.setObstacle({ x: 10, y: 0, z: 8 }, "low_wall");
+  grid.setObstacle({ x: 10, y: 0, z: 18 }, "low_wall");
+
   // 6. Upper granary & hoist room (y = 1, x: 13..18, z: 11..17)
   for (let x = 13; x <= 18; x++) {
     for (let z = 11; z <= 17; z++) {
@@ -260,6 +291,7 @@ export function createMission4Grid(): GridSystem {
   }
   grid.setObstacle({ x: 17, y: 1, z: 12 }, "pillar");
   grid.setObstacle({ x: 15, y: 1, z: 12 }, "low_wall");
+  grid.setObstacle({ x: 14, y: 1, z: 15 }, "low_wall");
 
   // 7. Water tower open top platform (y = 2, x: 15..18, z: 14..17)
   for (let x = 15; x <= 18; x++) {
@@ -590,6 +622,8 @@ export function breakGrapple(
   };
 }
 
+export const BARGE_BULWARK_GROUND_RANGE = 5.5;
+
 export function canShootBargeKeg(
   clock: Mission4Clock,
   grid: GridSystem,
@@ -606,6 +640,9 @@ export function canShootBargeKeg(
   const dz = unit.pos.z - target.z;
   const dist = Math.hypot(dx, dz);
   if (dist > unit.weapon.maxRange) return false;
+  // High tarred timber bulwarks shield the barge's powder kegs from distant flat ground fire;
+  // defenders need elevation (P1 granary loft / P2 water-tower crown) or close quay range (<= 5.5).
+  if (unit.pos.y === 0 && dist > BARGE_BULWARK_GROUND_RANGE) return false;
 
   return checkLineOfSight3D(grid, unit.pos, target).clear;
 }
@@ -666,21 +703,36 @@ export function shootBargeKeg(
   if (shooter.ap < cost || !canShootBargeKeg(clock, grid, shooter)) return null;
 
   const nextKegs = Math.max(0, clock.bargeKegsRemaining - 1);
+  const grappleSnapped = clock.grappleCount > 0;
   let nextClock: Mission4Clock = {
     ...clock,
     bargeKegsRemaining: nextKegs,
+    grappleCount: Math.max(0, clock.grappleCount - 1),
   };
 
-  let nextUnits = units.map((u) =>
-    u.id === shooter.id
-      ? {
-          ...u,
-          ap: Math.max(0, u.ap - cost),
-          firearmLoaded: false,
-          reloadProgress: 0,
-        }
-      : u,
-  );
+  // Powder-keg shockwave splashes 3 damage + Shaken to units within 2 tiles of the barge
+  const splashSet = new Set(getBargeKegSplashTargets(clock, units).map((u) => u.id));
+  const splashVictimIds: string[] = [];
+
+  let nextUnits = units.map((u) => {
+    let next = u;
+    if (u.id === shooter.id) {
+      next = {
+        ...next,
+        ap: Math.max(0, next.ap - cost),
+        firearmLoaded: false,
+        reloadProgress: 0,
+      };
+    }
+    if (splashSet.has(u.id)) {
+      splashVictimIds.push(u.id);
+      next = applyDamageToUnit(next, 3, { armorShred: 1, shaken: true });
+    }
+    return next;
+  });
+
+  const blastCenter = bargeCoord(clock);
+  grid.addSmoke(blastCenter, 1, 2);
 
   const flour = checkFlourDustIgnition(
     nextClock,
@@ -696,6 +748,8 @@ export function shootBargeKeg(
     clock: nextClock,
     units: nextUnits,
     flourIgnited: flour.flourIgnited,
+    splashVictimIds,
+    grappleSnapped,
   };
 }
 
@@ -842,7 +896,7 @@ export function closeSwedishTurn(
       u.faction === "enemy" &&
       (u.id === SAPPER_1_ID || u.id === SAPPER_2_ID) &&
       isUnitFighting(u) &&
-      BANK_GRAPPLE_TILES.some((bt) => chebyshevSameFloor(u.pos, bt) <= 1),
+      BANK_GRAPPLE_TILES.some((bt) => sameCoord(u.pos, bt)),
   ).length;
 
   const nextGrapples = Math.min(2, Math.max(clock.grappleCount, sappersOnBank));
@@ -881,13 +935,25 @@ export function computeMission4Ai(
 ): EnemyAiDecision {
   if (clock.flooded || clock.bargeKegsRemaining <= 0) return HOLD;
 
-  const base = computeEnemyAiDecision(grid, enemy, units, "fog");
+  // 1. River Sappers: sprint to BANK_GRAPPLE_TILES to fasten grapples; once anchored, hold the bank and fire
   if (enemy.id === SAPPER_1_ID || enemy.id === SAPPER_2_ID) {
+    const onBank = BANK_GRAPPLE_TILES.some((bt) => sameCoord(bt, enemy.pos));
+    if (onBank) {
+      const visibleHere = evaluateVisibleTargets(grid, enemy, units, "fog");
+      return {
+        movePath: [],
+        moveApCost: 0,
+        targetId: visibleHere[0]?.targetId ?? null,
+        doorToOpen: null,
+        isCaptureAction: false,
+      };
+    }
+
     const reach = computeReachableTiles(grid, enemy, units);
     const bankCandidates = Array.from(reach.values()).filter((r) =>
       BANK_GRAPPLE_TILES.some((bt) => sameCoord(bt, r.coord)),
     );
-    if (bankCandidates.length > 0 && !BANK_GRAPPLE_TILES.some((bt) => sameCoord(bt, enemy.pos))) {
+    if (bankCandidates.length > 0) {
       bankCandidates.sort((a, b) => a.apCost - b.apCost || a.coord.z - b.coord.z);
       const chosen = bankCandidates[0]!;
       const path = findPathAStar(grid, enemy.pos, chosen.coord, units, enemy.id);
@@ -905,7 +971,25 @@ export function computeMission4Ai(
     }
   }
 
-  return base;
+  // 2. Swedish Firemaster: if millhouse flour is still unvented, prioritize firing matchlock into the millhouse!
+  if (enemy.id === FIREMASTER_ID && !clock.flourVented) {
+    const visibleNow = evaluateVisibleTargets(grid, enemy, units, "fog");
+    const interiorTarget = visibleNow.find((v) => {
+      const u = units.find((cand) => cand.id === v.targetId);
+      return u ? isMillInteriorCoord(u.pos) : false;
+    });
+    if (interiorTarget) {
+      return {
+        movePath: [],
+        moveApCost: 0,
+        targetId: interiorTarget.targetId,
+        doorToOpen: null,
+        isCaptureAction: false,
+      };
+    }
+  }
+
+  return computeEnemyAiDecision(grid, enemy, units, "fog");
 }
 
 export function judgeMission4(

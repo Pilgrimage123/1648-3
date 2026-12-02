@@ -346,6 +346,34 @@ export const csUiMessages = {
   "ui.briefing.mission3.title": () => "Doutnák",
   "ui.briefing.mission3.body": () =>
     "Páter a dva muži. Doutnák do skladu dřív, než třetí kára projede branou.",
+  "ui.briefing.mission4.index": () => "Mise IV",
+  "ui.briefing.mission4.when": () => "Úsvit",
+  "ui.briefing.mission4.place": () => "Staroměstské mlýny",
+  "ui.briefing.mission4.chip": () => "Zápalný prám",
+  "ui.briefing.mission4.title": () => "Jez a mlýnice",
+  "ui.briefing.mission4.body": () =>
+    "Mlynář, apatykářka a kovář. Otevřete stavidla nebo potopte hořící prám dřív, než zapálí mlýny.",
+  "ui.briefing.mission5.index": () => "Mise V",
+  "ui.briefing.mission5.when": () => "Noc",
+  "ui.briefing.mission5.place": () => "Klementinum · Hvězdárna a tiskárna",
+  "ui.briefing.mission5.chip": () => "Optický telegraf",
+  "ui.briefing.mission5.title": () => "Zvon a čočka",
+  "ui.briefing.mission5.body": () =>
+    "Matematik, brusič čoček a tiskařka. Udržte paprsek zrcadla po 2 kola a ubraňte tiskárnu před žháři.",
+  "ui.briefing.mission6.index": () => "Mise VI",
+  "ui.briefing.mission6.when": () => "Bouře",
+  "ui.briefing.mission6.place": () => "Koňská brána · Průlom a štola",
+  "ui.briefing.mission6.chip": () => "Kontramina",
+  "ui.briefing.mission6.title": () => "Kontramina",
+  "ui.briefing.mission6.body": () =>
+    "Hejtman, zvonař a vorařka. Dopravte zvonovou petardu do podkopu, odpalte ji a unikněte ze štoly.",
+  "ui.briefing.mission7.index": () => "Mise VII",
+  "ui.briefing.mission7.when": () => "Podvečer",
+  "ui.briefing.mission7.place": () => "Klementinum · Barokní knihovní sál",
+  "ui.briefing.mission7.chip": () => "Královské kodexy",
+  "ui.briefing.mission7.title": () => "Knihovna věků",
+  "ui.briefing.mission7.body": () =>
+    "Bohuslav Balbín, knihař a střelkyně. Ukryjte vzácné kodexy do archivního trezoru dřív, než je švédští lupiči odnesou.",
   "ui.splash.m2.player": () => "Spusťte mříž",
   "ui.splash.m2.enemy": () => "Harcovníci na prahu",
   "ui.splash.m2.player.body": () =>
@@ -441,6 +469,267 @@ export const csUiMessages = {
   "ui.floor.m3.1.sub": () => "Ochoz nad dvorem, schody a lano",
   "ui.floor.m3.0.title": () => "Prachový dvůr a sklad",
   "ui.floor.m3.0.sub": () => "Čertovka, doutnáková stopa a brána baterie",
+
+  "ui.splash.m4.player": () => "Obrana Staroměstských mlýnů",
+  "ui.splash.m4.enemy": () => "Švédský zápalný prám",
+  "ui.splash.m4.player.body": () =>
+    "Otevřete obě stavidla a spláchněte brod, nebo sestřelte oba sudy na pramu.",
+  "ui.splash.m4.enemy.body": () =>
+    "Prám pluje po proudu k mlýnským kolům a říční ženisté táhnou háky přes brod.",
+  "ui.floor.m4.2.title": () => "Koruna vodárenské věže",
+  "ui.floor.m4.2.sub": () => "Otevřený ochoz s výhledem na prám (+15 % zásah)",
+  "ui.floor.m4.1.title": () => "Sýpka a zdvihací strojovna",
+  "ui.floor.m4.1.sub": () => "Věžové stavidlo a střílny k Vltavě",
+  "ui.floor.m4.0.title": () => "Mlýnice, brod a náhon",
+  "ui.floor.m4.0.sub": () => "Západní stavidlo, moučný prach a mlýnská vrata",
+  "ui.mission.m4.barge": (p) => `Prám ${p.x ?? 4}/14`,
+  "ui.mission.m4.bargeEta": (p) => {
+    const n = Number(p.count ?? 0);
+    if (n <= 1) return "náraz za 1 kolo!";
+    if (n <= 4) return `za ${n} kola`;
+    return `za ${n} kol`;
+  },
+  "ui.mission.m4.kegs": (p) => `Sudy ${p.count ?? 2}/2`,
+  "ui.mission.m4.grapples": (p) => `Háky ${p.count ?? 0}/2`,
+  "ui.mission.m4.sluices": (p) => `Stavidla ${p.count ?? 0}/2`,
+  "ui.mission.m4.flooded": () => "Brod zaplaven",
+  "ui.mission.m4.vented": () => "Odvětráno",
+  "ui.mission.m4.unvented": () => "Moučný prach!",
+  "ui.mission.m4.millFire": (p) => `Mlýn hoří (${p.count ?? 1}/2)!`,
+  "ui.ribbon.m4.sluice": () => "Otevřít stavidlo, 1 AP",
+  "ui.ribbon.m4.sluice.aria": () => "Otočit kolem stavidla za 1 AP",
+  "ui.ribbon.m4.sluice.tip": () =>
+    "Šípek otevře stavidlo za 1 krok, ostatní obránci za 2 kroky. Otevření obou stavidel zaplaví brod, zraní Švédy na brodu (−4 HP) a odnese zápalný prám!",
+  "ui.ribbon.m4.breakGrapple": () => "Přeseknout hák, 1 AP",
+  "ui.ribbon.m4.breakGrapple.aria": () => "Přeseknout kotevní hák u břehu za 1 AP",
+  "ui.ribbon.m4.breakGrapple.tip": () =>
+    "Přesekne švédský kotevní hák na břehu a zpomalí postup zápalného pramu z +3 polí zpět na +2 pole za kolo.",
+  "ui.ribbon.m4.shootKeg": () => "Sestřelit sud na pramu",
+  "ui.ribbon.m4.shootKeg.aria": () => "Vystřelit na prachový sud na zápalném pramu",
+  "ui.ribbon.m4.shootKeg.tip": (p) =>
+    Number(p.count ?? 0) > 0
+      ? `Přímý zásah sudu prachu přes vysokou bortnici pramu (vyžaduje P1/P2 nebo vzdálenost ≤ 5,5). Exploze přetrhne 1 hák a zraní ${p.count} blízkých jednotek u brodu (−3 HP, otřesení)!`
+      : "Přímý zásah sudu prachu přes vysokou bortnici pramu (vyžaduje P1/P2 nebo vzdálenost ≤ 5,5). Exploze přetrhne 1 hák a zraní vše do 2 polí od pramu (−3 HP).",
+  "ui.ribbon.m4.compress": (p) => `Octová rouška (${p.count ?? 0}), 1 AP`,
+  "ui.ribbon.m4.compress.aria": () => "Přiložit octovou roušku a obklad za 1 AP",
+  "ui.ribbon.m4.compress.tip": () =>
+    "Klářin apatykářský obklad: vyléčí sousednímu obránci +4 HP, rozptýlí dým na jeho poli a okamžitě zruší dušení i otřesení.",
+  "ui.ribbon.m4.douseFire": () => "Uhasit mlýn, 1 AP",
+  "ui.ribbon.m4.douseFire.aria": () => "Uhasit požár moučného prachu v mlýnici za 1 AP",
+  "ui.ribbon.m4.douseFire.tip": () =>
+    "Uhasí požár vzníceného moučného prachu v mlýnici dřív, než oheň ve 2. kole zničí mlýnská kola a sýpku.",
+  "ui.epilogue.m4.title": () => "Staroměstské mlýny zachráněny",
+  "ui.epilogue.m4.defeat": () => "Mlýnice lehla popelem",
+  "ui.epilogue.m4.victoryFlood": () =>
+    "Obě stavidla se zvedla včas. Přívalová vlna z náhonu spláchla švédské ženisty z brodu a strhla hořící prám bezpečně po proudu Vltavy. Mlýnská kola i vodárenská věž zůstaly neporušeny.",
+  "ui.epilogue.m4.victoryBarge": () =>
+    "Dva přesné výstřely z věže a sýpky roztrhaly prachové sudy přímo uprostřed proudu. Zápalný prám se potopil dřív, než dosáhl mlýnských kol, a Staré Město nepřišlo o mouku ani vodu.",
+  "ui.epilogue.m4.defeat.burned": () =>
+    "Plameny pohltily dřevěné mlýnice a vodárenské soukolí. Bez mouky a vody z náhonu ztratilo Staré Město životně důležitou tepnu obrany.",
+  "ui.epilogue.m4.defeat.sipek": () =>
+    "Mistr Prokop Šípek padl na břehu náhonu. Bez staroměstského stárka nedokázala posádka uhlídat stavidla ani mlýnici.",
+  "ui.epilogue.m4.defeat.wiped": () =>
+    "Všichni obránci Staroměstských mlýnů padli při úsvitu na břehu Vltavy.",
+  "ui.epilogue.m4.victoryMeta": (p) =>
+    `Mise splněna v ${p.count}. kole · Anno Salutis 1648, 12. srpna`,
+  "ui.epilogue.m4.defeatMeta": (p) =>
+    `Nezdar v ${p.count}. kole · Anno Salutis 1648, 12. srpna`,
+
+  "ui.splash.m5.player": () => "Noc na sv. Václava · Klementinum",
+  "ui.splash.m5.enemy": () => "Švédští žháři a moždíře z Letné",
+  "ui.splash.m5.player.body": () =>
+    "Rozsviťte parabolické zrcadlo na P2 po 2 nezakrytá kola a chraňte tiskárnu v přízemí.",
+  "ui.splash.m5.enemy.body": () =>
+    "Žháři míří k tiskárně, dýmař oslepuje paprsek a letenská baterie zaměřuje světlo zrcadla.",
+  "ui.floor.m5.2.title": () => "Astronomická observatoř a zvonice",
+  "ui.floor.m5.2.sub": () => "Parabolické zrcadlo k Letné a Klementinský zvon",
+  "ui.floor.m5.1.title": () => "Knihovní galerie a ochoz",
+  "ui.floor.m5.1.sub": () => "Balustráda nad vertikálním světlíkem dvora",
+  "ui.floor.m5.0.title": () => "Dvůr, ambit a jezuitská tiskárna",
+  "ui.floor.m5.0.sub": () => "Tiskařské lisy, mědirytiny a dveře k závorování",
+  "ui.mission.m5.signal": (p) => `Signál ${p.progress ?? 0}/2`,
+  "ui.mission.m5.mirrorLit": () => "Zrcadlo svítí",
+  "ui.mission.m5.mirrorDark": () => "Zacloněno",
+  "ui.mission.m5.beamBlocked": () => "Zatměno dýmem!",
+  "ui.mission.m5.mortars": (p) => `Moždíře ${p.count ?? 0}×`,
+  "ui.mission.m5.pressHp": (p) => `Tiskárna ${p.hp ?? 12}/12`,
+  "ui.mission.m5.platesSaved": () => "Desky v bezpečí",
+  "ui.mission.m5.bellLure": () => "Zvon láká žháře",
+  "ui.ribbon.m5.mirrorLight": () => "Zrcadlo, 1 AP",
+  "ui.ribbon.m5.mirrorShutter": () => "Zaclonit, 1 AP",
+  "ui.ribbon.m5.mirror.aria": () => "Ovládat parabolické zrcadlo na hvězdárně za 1 AP",
+  "ui.ribbon.m5.mirror.tip": () =>
+    "Tadeáš rozsvítí zrcadlo za 1 krok (spojenci za 2). Rozsvícené zrcadlo osvětlí dvůr v šerosvitu a posune signál k Letné, ale přivolá 2 telegrafované moždíře. Zacloněním ostřelování zastavíte.",
+  "ui.ribbon.m5.bell": () => "Zvon, 1 AP",
+  "ui.ribbon.m5.bell.aria": () => "Rozeznít Klementinský zvon za 1 AP",
+  "ui.ribbon.m5.bell.tip": () =>
+    "Rozezní bronzový zvon Klementina: zruší Otřesení všem obráncům a na 1 švédský tah odláká žháře od tiskárny zpět na otevřený dvůr.",
+  "ui.ribbon.m5.sandbag": (p) => `Vak (${p.count ?? 0}), 1 AP`,
+  "ui.ribbon.m5.sandbag.aria": () => "Vrhnout hasící vak s pískem a vápnem za 1 AP",
+  "ui.ribbon.m5.sandbag.tip": () =>
+    "Eliášův vak s pískem a vápnem (dosah 6 polí): okamžitě vyčistí dým v oblasti 3×3, uvolní zablokovaný optický paprsek a zklidní otřesené či dusící se obránce.",
+  "ui.ribbon.m5.barricade": () => "Závora, 1 AP",
+  "ui.ribbon.m5.barricade.aria": () => "Zazávorovat přilehlé dveře tiskárny za 1 AP",
+  "ui.ribbon.m5.barricade.tip": () =>
+    "Barbora zavře a zaklíní dveře tiskárny dubovou závorou — švédský žhář spotřebuje celý tah jejím prorážením.",
+  "ui.ribbon.m5.savePlates": () => "Mědirytiny, 1 AP",
+  "ui.ribbon.m5.savePlates.aria": () => "Vynést mědirytinové mapy z lisu za 1 AP",
+  "ui.ribbon.m5.savePlates.tip": () =>
+    "Barbora vynese cenné mědirytinové mapy opevnění z lisu B — pohltí jeden celý žhářský úder na tiskárnu.",
+  "ui.epilogue.m5.title": () => "Letenská baterie umlčena",
+  "ui.epilogue.m5.defeat": () => "Klementinum ve tmě a plamenech",
+  "ui.epilogue.m5.victoryLetna": () =>
+    "Zlatý paprsek Tadeášova zrcadla vydržel dvě rozhodující kola. Staroměstské dělo od Františka zaměřilo přesný azimut a jedinou salvou zničilo švédské moždíře na Letné, zatímco jezuitská tiskárna přečkala noc.",
+  "ui.epilogue.m5.victoryHeld": () =>
+    "Švédský žhářský a dýmový oddíl byl na dvoře Klementina zcela rozprášen. Hvězdárna, knihovna i tiskárna s mědirytinovými mapami zůstaly nedotčeny.",
+  "ui.epilogue.m5.defeat.press": () =>
+    "Švédští žháři spálili tiskařské lisy v přízemí. S dřevěnými rámy a mědirytinami lehla popelem celá staroměstská mapová dílna.",
+  "ui.epilogue.m5.defeat.tadeas": () =>
+    "Magistr Tadeáš Krumlovský padl na ochozu observatoře. Bez jeho optických výpočtů nemohlo staroměstské dělostřelectvo umlčet Letnou.",
+  "ui.epilogue.m5.defeat.wiped": () =>
+    "Obránci Klementina padli během svatováclavské noci pod palbou švédského přepadu.",
+  "ui.epilogue.m5.victoryMeta": (p) =>
+    `Mise splněna v ${p.count}. kole · Anno Salutis 1648, 28. září`,
+  "ui.epilogue.m5.defeatMeta": (p) =>
+    `Nezdar v ${p.count}. kole · Anno Salutis 1648, 28. září`,
+
+  "ui.splash.m6.player": () => "Kontramina u Koňské brány",
+  "ui.splash.m6.enemy": () => "Generální útok Švédů",
+  "ui.splash.m6.player.body": () =>
+    "Dopravte bronzovou zvonovou petardu do podkopné komory (P0), odjistěte ji a unikněte z tunelu.",
+  "ui.splash.m6.enemy.body": () =>
+    "Minéři prohlubují podkop pod valem a kyrysníci se tlačí k hlavnímu schodišti.",
+  "ui.floor.m6.2.title": () => "Bastionová hláska Koňské brány",
+  "ui.floor.m6.2.sub": () => "Kamenná hláska a horní kotva vorařské smyčky (+15 % zásah)",
+  "ui.floor.m6.1.title": () => "Vnitřní val a zbrojnice",
+  "ui.floor.m6.1.sub": () => "Zvonová petarda, východní průlom a hlava schodiště",
+  "ui.floor.m6.0.title": () => "Podkopná štola a hradební příkop",
+  "ui.floor.m6.0.sub": () => "Výbuchová komora, tenká přepážka a krytá výdřeva",
+  "ui.mission.m6.mine": (p) => `Podkop ${p.progress ?? 0}/${p.required ?? 4}`,
+  "ui.mission.m6.petardGround": () => "Petarda volná",
+  "ui.mission.m6.petardCarried": (p) => `Nese: ${p.names ?? ""}`,
+  "ui.mission.m6.petardPlanted": (p) => `Roznětka ${p.progress ?? 0}/2`,
+  "ui.mission.m6.petardArmed": () => "EVAKUACE! 1 kolo",
+  "ui.mission.m6.detonated": () => "Štola zavalena",
+  "ui.mission.m6.vented": () => "Přepážka průchozí",
+  "ui.mission.m6.sealed": () => "Štola zakouřená",
+  "ui.ribbon.m6.pickup": () => "Vzít petardu, 1 AP",
+  "ui.ribbon.m6.pickup.aria": () => "Zvednout bronzovou zvonovou petardu za 1 AP",
+  "ui.ribbon.m6.pickup.tip": () =>
+    "Zvedne těžkou bronzovou zvonovou petardu. Hejtman Kryštof ji nese bez postihu; ostatní obránci mají −2 pohyb.",
+  "ui.ribbon.m6.pass": () => "Předat petardu, 1 AP",
+  "ui.ribbon.m6.pass.aria": () => "Předat zvonovou petardu sousednímu spojenci za 1 AP",
+  "ui.ribbon.m6.pass.tip": () =>
+    "Předá těžkou zvonovou petardu sousednímu živému spojenci na stejném patře.",
+  "ui.ribbon.m6.plant": () => "Položit petardu, 1 AP",
+  "ui.ribbon.m6.plant.aria": () => "Položit zvonovou petardu do výbuchové komory za 1 AP",
+  "ui.ribbon.m6.plant.tip": () =>
+    "Usadí bronzovou zvonovou petardu do východní výbuchové komory podkopu (P0).",
+  "ui.ribbon.m6.arm": () => "Odjistit petardu, 1 AP",
+  "ui.ribbon.m6.arm.aria": () => "Odjistit položenou zvonovou petardu za 1 AP",
+  "ui.ribbon.m6.arm.tip": () =>
+    "Ludvík Zvonař odjistí roznětku za 1 AP (ostatní za 2 kroky). Spustí 1kolový odpočet — opusťte východní část štoly (x ≥ 11)!",
+  "ui.ribbon.m6.brace": () => "Podepřít klenbu, 1 AP",
+  "ui.ribbon.m6.brace.aria": () => "Podepřít výdřevu podkopné štoly za 1 AP",
+  "ui.ribbon.m6.brace.tip": () =>
+    "Ludvík Zvonař zpevní klenbu štoly v P0 a sníží postup švédského podkopu o −1 (1× za tah).",
+  "ui.ribbon.m6.rally": () => "Sevřít řady!, 1 AP",
+  "ui.ribbon.m6.rally.aria": () => "Velitelský rozkaz Sevřít řady! za 1 AP",
+  "ui.ribbon.m6.rally.tip": () =>
+    "Hejtman Kryštof zruší Otřesení všem obráncům do 4 polí a přidá jim +10 % k zásahu na tento tah (obnova 2 kola).",
+  "ui.ribbon.m6.ropeDown": () => "Slanit níž, 1 AP",
+  "ui.ribbon.m6.ropeUp": () => "Vytáhnout výš, 1 AP",
+  "ui.ribbon.m6.rope.aria": () => "Použít vorařskou smyčku v šachtě za 1 AP",
+  "ui.ribbon.m6.rope.tip": () =>
+    "Dorotina vorařská smyčka na šachtě [9, *, 14]: okamžitý přesun mezi hláskou (P2), valem (P1) a štolou (P0), i když je schodiště zablokované.",
+  "ui.ribbon.m6.breach": () => "Prolomit přepážku, 1 AP",
+  "ui.ribbon.m6.breach.aria": () => "Prolomit tenkou přepážku podkopné štoly za 1 AP",
+  "ui.ribbon.m6.breach.tip": () =>
+    "Vyrazí chatrnou dřevěnou přepážku do příkopu: okamžitě vyvětrá všechen dým ve štole a otevře severní obchvat za švédské minéry!",
+  "ui.epilogue.m6.title": () => "Koňská brána odolala",
+  "ui.epilogue.m6.defeat": () => "Průlom u Koňské brány padl",
+  "ui.epilogue.m6.victorySealed": () =>
+    "Ohlušující výbuch bronzové zvonové petardy zavalil celou švédskou štolu i s minéry, zatímco obránci bezpečně unikli ze šachty. O týden později dorazila do Prahy zpráva o Vestfálském míru — Nové i Staré Město zůstalo nedobyto!",
+  "ui.epilogue.m6.victoryHeld": () =>
+    "Švédský útočný oddíl generála Wittenberga byl u Koňské brány rozprášen dřív, než podkop narušil hradbu. Zvony Starého a Nového Města oznámily odražení posledního generálního útoku obléhání!",
+  "ui.epilogue.m6.defeat.collapsed": () =>
+    "Švédský podkop roztrhl vnitřní val u Koňské brány dřív, než kontramina vybuchla. Průlomem vtrhla přesila královských pěšáků do ulic Nového Města.",
+  "ui.epilogue.m6.defeat.krystof": () =>
+    "Hejtman Kryštof z Bukova padl v průlomu u Koňské brány. Bez velitele se novoměstská posádka nedokázala semknout k odražení útoku.",
+  "ui.epilogue.m6.defeat.wiped": () =>
+    "Všichni obránci Koňské brány padli během bouřkové noci generálního útoku 25. října 1648.",
+  "ui.epilogue.m6.victoryMeta": (p) =>
+    `Mise splněna v ${p.count}. kole · Anno Salutis 1648, 25. října`,
+  "ui.epilogue.m6.defeatMeta": (p) =>
+    `Nezdar v ${p.count}. kole · Anno Salutis 1648, 25. října`,
+
+  "ui.splash.m7.player": () => "Knihovna věků · Klementinum",
+  "ui.splash.m7.enemy": () => "Knižní komando královny Kristýny",
+  "ui.splash.m7.player.body": () =>
+    "Přeneste vzácné kodexy za železnou mříž jižního trezoru (P0) a braňte sál z ochozů i klenbové lávky.",
+  "ui.splash.m7.enemy.body": () =>
+    "Lupiči se ženou k pultům s kodexy a snaží se rukopisy vynést severním portálem do tmy.",
+  "ui.floor.m7.2.title": () => "Klenbová lávka u velkého lustru",
+  "ui.floor.m7.2.sub": () => "Kladka mosazného lustru a výhled nad celou lodí (+15 % zásah)",
+  "ui.floor.m7.1.title": () => "Horní učenecká galerie (P1)",
+  "ui.floor.m7.1.sub": () => "Ořechová balustráda kolem světlíku a vysoká klerestoriová okna",
+  "ui.floor.m7.0.title": () => "Velký barokní knihovní sál (P0)",
+  "ui.floor.m7.0.sub": () => "Tři pulty kodexů, Blaeuovy glóby, armilární sféra a archivní trezor",
+  "ui.mission.m7.codices": (p) => `Trezor ${p.progress ?? 0}/${p.required ?? 2}`,
+  "ui.mission.m7.codexAlert": (p) => `Lupič nese kodex (${p.count ?? 1}×)!`,
+  "ui.mission.m7.looterAlert": () => "Lupič nese kodex!",
+  "ui.mission.m7.codexCarry": (p) => `Nese: ${p.names ?? ""}`,
+  "ui.mission.m7.carried": (p) => `Nese: ${p.names ?? ""}`,
+  "ui.mission.m7.stolen": (p) => `Ulupeno ${p.count ?? 0}/2`,
+  "ui.mission.m7.chandelierReady": () => "Lustr zavěšen",
+  "ui.mission.m7.chandelierFallen": () => "Lustr zřícen",
+  "ui.mission.m7.chandelierDropped": () => "Lustr zřícen",
+  "ui.mission.m7.windowsVented": () => "Klerestorium otevřeno",
+  "ui.mission.m7.windowsClosed": () => "Klerestorium zavřeno",
+  "ui.ribbon.m7.pickup": () => "Vzít kodex, 1 AP",
+  "ui.ribbon.m7.pickup.aria": () => "Zvednout vzácný kodex z pultu či podlahy za 1 AP",
+  "ui.ribbon.m7.pickup.tip": () =>
+    "Zvedne královský kodex (Kodex vyšehradský, Braheův atlas nebo Českou kroniku). Balbín jej nese bez postihu; ostatní obránci mají −1 pohyb.",
+  "ui.ribbon.m7.pass": () => "Předat kodex, 1 AP",
+  "ui.ribbon.m7.pass.aria": () => "Předat nesený kodex sousednímu obránci za 1 AP",
+  "ui.ribbon.m7.pass.tip": () =>
+    "Předá vzácný rukopis sousednímu živému spojenci na stejném patře pro rychlý štafetový přesun do trezoru.",
+  "ui.ribbon.m7.secure": () => "Uzamknout v trezoru, 1 AP",
+  "ui.ribbon.m7.secure.aria": () => "Uložit nesený kodex do jižního archivního trezoru za 1 AP",
+  "ui.ribbon.m7.secure.tip": () =>
+    "Uzamkne rukopis bezpečně za železnou mříží archivního trezoru [11–12, P0, 23]. Uložení 2 ze 3 kodexů rozhodne bitvu!",
+  "ui.ribbon.m7.chandelier": () => "Uvolnit lustr!, 1 AP",
+  "ui.ribbon.m7.chandelier.aria": () => "Uvolnit kladku velkého barokního lustru z lávky P2 za 1 AP",
+  "ui.ribbon.m7.chandelier.tip": () =>
+    "Jednorázový úder z klenbové lávky [11, P2, 13]: obří mosazný lustr se zřítí doprostřed sálu (3×3 kolem [11, P0, 13], 10 HP, −2 zbroj, otřesení a vyražení nesených kodexů)!",
+  "ui.ribbon.m7.window": () => "Otevřít okno, 1 AP",
+  "ui.ribbon.m7.window.aria": () => "Otevřít vysoké klerestoriové okno na P1 za 1 AP",
+  "ui.ribbon.m7.window.tip": () =>
+    "Rozrazí vysoké barokní okno galerie (P1): podvečerní průvan okamžitě vyčistí všechen střelný dým v hlavní lodi a zruší dušení!",
+  "ui.ribbon.m7.bolt": () => "Zazávorovat dveře, 1 AP",
+  "ui.ribbon.m7.bolt.aria": () => "Zavřít a zazávorovat přilehlý portál knihovny za 1 AP",
+  "ui.ribbon.m7.bolt.tip": () =>
+    "Mistr Kašpar zaklíní portál či dveře železnou závorou — švédský voják ztratí celý tah jejím vyražením.",
+  "ui.ribbon.m7.inspire": () => "Pro jazyk a paměť!, 1 AP",
+  "ui.ribbon.m7.inspire.aria": () => "Balbínovo povzbuzení Pro jazyk a paměť! za 1 AP",
+  "ui.ribbon.m7.inspire.tip": () =>
+    "Bohuslav Balbín zruší Otřesení všem obráncům do 6 polí (včetně pater galerie) a přidá jim +10 % k zásahu na tento tah (obnova 2 kola).",
+  "ui.epilogue.m7.title": () => "Knihovna věků zachráněna",
+  "ui.epilogue.m7.defeat": () => "Poklad Klementina ulupen",
+  "ui.epilogue.m7.victorySealed": () =>
+    "Železná mříž archivního trezoru zapadla za nejvzácnějšími rukopisy českého království. Zatímco venku zazněly zvony ohlašující Vestfálský mír, Bohuslav Balbín pohlédl pod zlatem tepanou klenbu: paměť země přežila bouři roku 1648.",
+  "ui.epilogue.m7.victoryRouted": () =>
+    "Komisař Johan Holm i jeho knižní komando byli pod freskovou klenbou Klementina rozprášeni. Kodex vyšehradský, Braheův hvězdný atlas i zemská kronika zůstaly v Praze — a druhý den nad městem zavlál mír.",
+  "ui.epilogue.m7.defeat.stolen": () =>
+    "Dva královské rukopisy zmizely severním portálem v švédských vozech. Ztráta staleté paměti zanechala v barokních regálech Klementina bolestně prázdná místa.",
+  "ui.epilogue.m7.defeat.balbin": () =>
+    "Bohuslav Balbín padl mezi regály a glóby Klementina. Bez budoucího kronikáře české země nedokázali obránci udržet archivní trezor.",
+  "ui.epilogue.m7.defeat.wiped": () =>
+    "Všichni obránci Barokního knihovního sálu Klementina padli v předvečer Všech svatých roku 1648.",
+  "ui.epilogue.m7.victoryMeta": (p) =>
+    `Mise splněna v ${p.count}. kole · Anno Salutis 1648, 31. října`,
+  "ui.epilogue.m7.defeatMeta": (p) =>
+    `Nezdar v ${p.count}. kole · Anno Salutis 1648, 31. října`,
 
   "tutorial.step_1_matej_move.speaker": () => "Jan Matěj",
   "tutorial.step_1_matej_move.role": () => "Osobní komorník velkopřevora",

@@ -109,42 +109,117 @@ export function UnitVisual3D({
   const isPlachy = unitId === "player-plachy";
   const isHavel = unitId === "player-havel";
   const isOndrej = unitId === "player-ondrej";
-  const isStudent = unitId?.startsWith("player-zak") ?? false;
+  const isStudent =
+    (unitId?.startsWith("player-zak") ?? false) ||
+    (unitId?.startsWith("player-lib-student-") ?? false);
+  const isSipek = unitId === "player-sipek";
+  const isKlara = unitId === "player-klara";
+  const isMatyas = unitId === "player-matyas";
+  const isTadeas = unitId === "player-tadeas";
+  const isElias = unitId === "player-elias";
+  const isBarbora = unitId === "player-barbora";
+  const isKrystof = unitId === "player-krystof";
+  const isLudvik = unitId === "player-ludvik";
+  const isDorota = unitId === "player-dorota";
+  const isBalbin = unitId === "player-balbin";
+  const isKaspar = unitId === "player-kaspar";
+  const isVeronika = unitId === "player-veronika";
+  const isFemale = isKlara || isBarbora || isDorota || isVeronika;
+  const isCivilianArtisan = isKaspar || isSipek || isElias || isLudvik || isHavel;
+  const isHolm = unitId === "enemy-holm";
+  const isLooter = unitId?.startsWith("enemy-looter-") ?? false;
   const isHarrier = unitId?.startsWith("enemy-harrier") ?? false;
+  const isArsonist = unitId?.startsWith("enemy-arsonist-") ?? false;
+  const isMiner = unitId?.startsWith("enemy-miner-") ?? false;
+  const isCuirassier =
+    (unitId?.startsWith("enemy-cuirassier-") ?? false) ||
+    (unitId?.startsWith("enemy-breach-") ?? false) ||
+    (unitId?.startsWith("enemy-lib-cuirassier-") ?? false);
   const isOccultist = unitId === "enemy-occultist";
   const isSwedishBearer = unitId?.startsWith("enemy-bearer") ?? false;
   const isM3MusketSwede = scenario === "mission3" && !isPlayer;
+  const isM4MusketSwede = scenario === "mission4" && !isPlayer;
+  const isM7MusketSwede = scenario === "mission7" && !isPlayer;
   const isPistolUser =
     isPlachy ||
+    isBalbin ||
     isHavel ||
     isOndrej ||
+    isSipek ||
+    isTadeas ||
+    isKrystof ||
+    isHolm ||
+    isMiner ||
+    isArsonist ||
     isHarrier ||
     isOccultist ||
     (isPlayer && archetype === "commander");
-  const coatColor = isPlachy
-    ? "#2e2a27"
-    : isHavel
-      ? "#854935"
-      : isHarrier
-        ? "#4b5563"
-        : isPlayer
-          ? archetype === "commander"
-            ? "#f8fafc" // White baroque nightshirt of Marshal Colloredo
-            : archetype === "sniper"
-              ? "#2b4f7e" // Clementinum indigo-slate coat
-              : "#b91c1c" // Rich Imperial Crimson Dragoon coat
-          : archetype === "sectoid"
-            ? "#1e3a8a" // Elite Carolean dark royal blue
-            : "#2563eb"; // Vivid Swedish royal blue
+  const coatColor = isPlachy || isBalbin
+    ? "#1e1b24" // Deep Jesuit black-violet scholar cassock
+    : isKaspar
+      ? "#6b3424" // Bookbinder oxblood-russet leather apron & doublet
+      : isVeronika
+        ? "#1e463c" // Engraver's daughter emerald-malachite coat
+        : isHolm
+          ? "#4c1d4b" // Royal Commissar Johan Holm plum-velvet court coat
+          : isLooter
+            ? "#1e3a5f" // Swedish manuscript looter navy coat
+            : isKrystof
+      ? "#8c1d24" // New Town militia captain scarlet coat
+      : isLudvik
+        ? "#5c4331" // Bell-founder buff leather & bronze-smudged apron
+        : isDorota
+          ? "#24474e" // Podskalí raftswoman storm-teal mantle
+          : isTadeas
+            ? "#1e2948" // Midnight astronomical scholar robe
+            : isElias
+              ? "#3b344d" // Optician deep plum-slate coat
+              : isBarbora
+                ? "#8c2d2d" // Klementinum printer crimson-ochre tunic
+                : isSipek
+                  ? "#cfc6b4" // Flour-dusted Old Town miller doublet
+                  : isKlara
+                    ? "#214e4a" // Apothecary deep emerald-slate mantle
+                    : isMatyas
+                      ? "#5c3926" // Forge smith russet leather apron
+                      : isHavel
+                        ? "#854935"
+                        : isMiner
+                          ? "#2b3b54" // Mud-caked Swedish tunnel miner coat
+                          : isCuirassier
+                            ? "#1e3a8a" // Dark royal-blue cuirassier coat under plate
+                            : isHarrier || isArsonist
+                              ? "#334155"
+                              : isPlayer
+                                ? archetype === "commander"
+                                  ? "#f8fafc" // White baroque nightshirt of Marshal Colloredo
+                                  : archetype === "sniper"
+                                    ? "#2b4f7e" // Clementinum indigo-slate coat
+                                    : "#b91c1c" // Rich Imperial Crimson Dragoon coat
+                                : archetype === "sectoid"
+                                  ? "#1e3a8a" // Elite Carolean dark royal blue
+                                  : "#2563eb"; // Vivid Swedish royal blue
 
   const accentColor =
     scenario === "mission3" && !isPlayer
       ? "#dc2626"
-      : archetype === "commander"
-        ? "#dc2626"
-        : isPlayer
-          ? "#eab308"
-          : "#facc15";
+      : isBalbin || isKaspar || isVeronika || isHolm
+        ? "#d4a73f"
+        : isKrystof || isLudvik
+          ? "#d4a73f"
+          : isDorota
+            ? "#dc2626"
+            : isMiner
+              ? "#f97316"
+              : isTadeas || isElias || isKlara
+                ? "#d4a73f"
+                : isArsonist
+                  ? "#f97316"
+                  : archetype === "commander"
+                    ? "#dc2626"
+                    : isPlayer
+                      ? "#eab308"
+                      : "#facc15";
   const steelColor = "#cbd5e1";
   const transparent = opacity < 0.99;
 
@@ -201,11 +276,14 @@ export function UnitVisual3D({
         />
       </mesh>
 
-      {/* Billowing Baroque Cloak in the Wind (Ranger, Sniper, Sectoid; omitted for M3 Swedish Nosič) */}
-      {((archetype === "ranger" && !isSwedishBearer) ||
-        archetype === "sniper" ||
-        archetype === "sectoid" ||
-        isPlachy) && (
+      {/* Billowing Baroque Cloak in the Wind (omitted for females & guild artisans) */}
+      {!isFemale &&
+        !isCivilianArtisan &&
+        ((archetype === "ranger" && !isSwedishBearer && !isLooter) ||
+          archetype === "sniper" ||
+          archetype === "sectoid" ||
+          isPlachy ||
+          isBalbin) && (
         <mesh
           ref={cloakRef}
           position={[0, 0.72, -0.2]}
@@ -221,17 +299,15 @@ export function UnitVisual3D({
           />
           <meshStandardMaterial
             color={
-              isPlachy
+              isPlachy || isBalbin
                 ? "#272528"
-                : isHavel
-                  ? "#7c4330"
-                  : isHarrier
-                    ? "#374151"
-                    : archetype === "ranger"
-                      ? "#991b1b"
-                      : archetype === "sniper"
-                        ? "#223e63"
-                        : "#172554"
+                : isHarrier
+                  ? "#374151"
+                  : archetype === "ranger"
+                    ? "#991b1b"
+                    : archetype === "sniper"
+                      ? "#223e63"
+                      : "#172554"
             }
             roughness={0.65}
             transparent={transparent}
@@ -240,29 +316,91 @@ export function UnitVisual3D({
         </mesh>
       )}
 
-      {/* Coat / Torso */}
-      <mesh position={[0, 0.78, 0]} castShadow receiveShadow>
-        <cylinderGeometry
-          args={[
-            archetype === "ranger" ? 0.3 : 0.26,
-            archetype === "sniper" ? 0.38 : 0.34,
-            0.68,
-            12,
-          ]}
-        />
-        <meshStandardMaterial
-          ref={torsoMatRef}
-          color={coatColor}
-          roughness={0.48}
-          metalness={0.15}
-          transparent={transparent}
-          opacity={opacity}
-        />
-      </mesh>
+      {/* Coat / Torso — Baroque Flared Skirt & Laced Bodice for Females, Craft Apron for Guild Artisans */}
+      {isFemale ? (
+        <group>
+          {/* Full Ankle-Length Flared Baroque Skirt */}
+          <mesh position={[0, 0.44, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.19, 0.46, 0.76, 16]} />
+            <meshStandardMaterial
+              ref={torsoMatRef}
+              color={coatColor}
+              roughness={0.56}
+              metalness={0.08}
+              transparent={transparent}
+              opacity={opacity}
+            />
+          </mesh>
+          {/* Quilted Silk Petticoat Front Panel (Veronika) or Crisp Linen Apron (Klára, Barbora, Dorota) */}
+          <mesh position={[0, 0.42, 0.24]} rotation={[-0.28, 0, 0]} castShadow>
+            <boxGeometry args={[0.34, 0.68, 0.05]} />
+            <meshStandardMaterial
+              color={isVeronika ? "#e8dcc2" : "#f5f0e4"}
+              roughness={0.62}
+              transparent={transparent}
+              opacity={opacity}
+            />
+          </mesh>
+          {/* Fitted V-Waisted Baroque Bodice */}
+          <mesh position={[0, 0.92, 0]} castShadow receiveShadow>
+            <cylinderGeometry args={[0.23, 0.17, 0.36, 12]} />
+            <meshStandardMaterial
+              color={coatColor}
+              roughness={0.48}
+              transparent={transparent}
+              opacity={opacity}
+            />
+          </mesh>
+          {/* Draped White Linen Shoulder Fichu Kerchief */}
+          <mesh position={[0, 1.07, 0.03]} castShadow>
+            <cylinderGeometry args={[0.25, 0.27, 0.11, 14]} />
+            <meshStandardMaterial
+              color="#faf6ee"
+              roughness={0.72}
+              transparent={transparent}
+              opacity={opacity}
+            />
+          </mesh>
+        </group>
+      ) : (
+        <mesh position={[0, 0.78, 0]} castShadow receiveShadow>
+          <cylinderGeometry
+            args={[
+              archetype === "ranger" ? 0.3 : 0.26,
+              archetype === "sniper" ? 0.38 : 0.34,
+              0.68,
+              12,
+            ]}
+          />
+          <meshStandardMaterial
+            ref={torsoMatRef}
+            color={coatColor}
+            roughness={0.48}
+            metalness={0.15}
+            transparent={transparent}
+            opacity={opacity}
+          />
+        </mesh>
+      )}
 
-      {/* Steel Breastplate / Cuirass & Broad Pauldrons (Heavy Silhouette for Ranger & Sectoid, omitted for Havel/Harrier/M3 Bearer) */}
-      {(archetype === "ranger" || archetype === "sectoid") &&
-        !isHavel &&
+      {/* Guild Craftsman Leather or Butcher Linen Apron */}
+      {isCivilianArtisan && !isElias && (
+        <mesh position={[0, 0.68, 0.21]} castShadow>
+          <boxGeometry args={[0.42, 0.66, 0.06]} />
+          <meshStandardMaterial
+            color={isHavel ? "#efe8d8" : "#6b3e22"}
+            roughness={0.74}
+            transparent={transparent}
+            opacity={opacity}
+          />
+        </mesh>
+      )}
+
+      {/* Steel Breastplate / Cuirass & Broad Pauldrons (Military units only — NEVER females, guild artisans, or looters) */}
+      {(archetype === "ranger" || archetype === "sectoid" || isMatyas) &&
+        !isFemale &&
+        !isCivilianArtisan &&
+        !isLooter &&
         !isHarrier &&
         !isSwedishBearer && (
         <group>
@@ -300,22 +438,24 @@ export function UnitVisual3D({
         </group>
       )}
 
-      {/* Sash / Cross Belt */}
-      <mesh position={[0, 0.82, 0.16]} rotation={[0, 0, 0.55]} castShadow>
-        <boxGeometry args={[0.13, 0.58, 0.06]} />
-        <meshStandardMaterial
-          color={
-            isM3MusketSwede
-              ? "#dc2626"
-              : archetype === "ranger"
+      {/* Sash / Cross Belt (military & officers only — omitted for Baroque women & guild artisans) */}
+      {!isFemale && !isCivilianArtisan && !isBalbin && (
+        <mesh position={[0, 0.82, 0.16]} rotation={[0, 0, 0.55]} castShadow>
+          <boxGeometry args={[0.13, 0.58, 0.06]} />
+          <meshStandardMaterial
+            color={
+              isM3MusketSwede
                 ? "#dc2626"
-                : accentColor
-          }
-          roughness={0.35}
-          transparent={transparent}
-          opacity={opacity}
-        />
-      </mesh>
+                : archetype === "ranger"
+                  ? "#dc2626"
+                  : accentColor
+            }
+            roughness={0.35}
+            transparent={transparent}
+            opacity={opacity}
+          />
+        </mesh>
+      )}
 
       {/* Head (Centered at y = 1.24, radius = 0.18 -> top of head = 1.42, brow = 1.28) */}
       <mesh position={[0, 1.24, 0]} castShadow receiveShadow>
@@ -331,7 +471,7 @@ export function UnitVisual3D({
       {/* Hat / Helmet / Hair — Pulled Snugly Down Over the Head & Brow (y = 1.29) */}
       {isPlayer ? (
         archetype === "commander" ? (
-          isPlachy ? (
+          isPlachy || isBalbin ? (
             <>
               {/* Jesuit 4-ridged biretta seated low on brow (no censer) */}
               <group position={[0, 1.28, 0]}>
@@ -354,15 +494,38 @@ export function UnitVisual3D({
                 </mesh>
                 <mesh position={[0, 0.075, 0]}>
                   <sphereGeometry args={[0.046, 8, 6]} />
-                  <meshStandardMaterial color="#b91c1c" roughness={0.5} transparent={transparent} opacity={opacity} />
+                  <meshStandardMaterial color={isBalbin ? "#d4a73f" : "#b91c1c"} roughness={0.5} transparent={transparent} opacity={opacity} />
                 </mesh>
               </group>
-              {/* Steel gorget & white Jesuit collar rim worn over cassock */}
-              <mesh position={[0, 1.07, 0.04]} castShadow>
-                <cylinderGeometry args={[0.22, 0.27, 0.06, 14]} />
-                <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.28} transparent={transparent} opacity={opacity} />
-              </mesh>
+              {/* Steel gorget on Father Plachý; crisp white clerical kolárek on Historian Balbín */}
+              {isPlachy ? (
+                <mesh position={[0, 1.07, 0.04]} castShadow>
+                  <cylinderGeometry args={[0.22, 0.27, 0.06, 14]} />
+                  <meshStandardMaterial color="#cbd5e1" metalness={0.75} roughness={0.28} transparent={transparent} opacity={opacity} />
+                </mesh>
+              ) : (
+                <mesh position={[0, 1.08, 0.13]} castShadow>
+                  <boxGeometry args={[0.16, 0.09, 0.04]} />
+                  <meshStandardMaterial color="#f8fafc" roughness={0.7} transparent={transparent} opacity={opacity} />
+                </mesh>
+              )}
             </>
+          ) : isSipek ? (
+          // Master Miller Prokop Šípek: dark wool guild flat-cap seated snugly on brow
+          <group position={[0, 1.29, 0]}>
+            <mesh castShadow receiveShadow>
+              <cylinderGeometry args={[0.31, 0.31, 0.04, 18]} />
+              <meshStandardMaterial color="#3a2e25" roughness={0.78} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[0, 0.07, 0]} castShadow>
+              <cylinderGeometry args={[0.19, 0.21, 0.14, 14]} />
+              <meshStandardMaterial color="#4a3a2e" roughness={0.74} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[0, 0.02, 0]}>
+              <cylinderGeometry args={[0.215, 0.218, 0.035, 14]} />
+              <meshStandardMaterial color="#b91c1c" roughness={0.45} transparent={transparent} opacity={opacity} />
+            </mesh>
+          </group>
           ) : (
           // Marshal Colloredo: Velvet nightcap + silver hair covering top & sides of head
           <group position={[0, 1.28, 0]}>
@@ -388,6 +551,47 @@ export function UnitVisual3D({
             </mesh>
           </group>
           )
+        ) : isFemale ? (
+          // Authentic 1648 Bohemian Baroque Women's Headgear: Velvet & Lace Bonnet (Veronika), Linen Coif (Klára/Barbora), or Knotted Kerchief (Dorota)
+          <group position={[0, 1.28, 0]}>
+            {/* Braided Hair Chignon Bun at Nape */}
+            <mesh position={[0, -0.02, -0.17]} castShadow>
+              <sphereGeometry args={[0.11, 10, 10]} />
+              <meshStandardMaterial color="#4a2c18" roughness={0.75} transparent={transparent} opacity={opacity} />
+            </mesh>
+            {/* Bonnet / Linen Coif / Crimson Headscarf Crown */}
+            <mesh position={[0, 0.03, -0.04]} castShadow>
+              <sphereGeometry args={[0.205, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62]} />
+              <meshStandardMaterial
+                color={isVeronika ? "#7c1d26" : isDorota ? "#9f1f24" : "#f5efe3"}
+                roughness={0.68}
+                transparent={transparent}
+                opacity={opacity}
+              />
+            </mesh>
+            {/* Lace Halo Trim (Veronika/Klára/Barbora) or Cream Kerchief Band (Dorota) */}
+            <mesh position={[0, 0.03, 0.05]} rotation={[0.35, 0, 0]} castShadow>
+              <torusGeometry args={[0.17, 0.032, 8, 18, Math.PI]} />
+              <meshStandardMaterial
+                color={isVeronika ? "#faf6ee" : isDorota ? "#f5efe0" : "#ffffff"}
+                roughness={0.7}
+                transparent={transparent}
+                opacity={opacity}
+              />
+            </mesh>
+          </group>
+        ) : isCivilianArtisan && !isHavel ? (
+          // 17th-Century Prague Guild Master's Soft Velvet/Wool Cap (`čapka`) with Fur/Cloth Cuff
+          <group position={[0, 1.29, 0]}>
+            <mesh position={[0, 0.02, 0]} castShadow>
+              <cylinderGeometry args={[0.21, 0.22, 0.08, 16]} />
+              <meshStandardMaterial color="#5c4738" roughness={0.82} transparent={transparent} opacity={opacity} />
+            </mesh>
+            <mesh position={[0, 0.09, -0.01]} castShadow>
+              <sphereGeometry args={[0.21, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.55]} />
+              <meshStandardMaterial color="#2e221a" roughness={0.76} transparent={transparent} opacity={opacity} />
+            </mesh>
+          </group>
         ) : (
           // Wide-Brimmed Baroque Cavalier Hat Pulled Down Over the Brow (y = 1.29)
           <group
@@ -530,8 +734,8 @@ export function UnitVisual3D({
       )}
 
       {/* Class-Specific Silhouette Weapons & Banners */}
-      {/* 1. Trooper Towering Vertical Pike / Halberd with Fluttering Pennant (omitted for M3 musketeers & students) */}
-      {archetype === "trooper" && !isM3MusketSwede && !isStudent && (
+      {/* 1. Trooper Towering Vertical Pike / Halberd with Fluttering Pennant (omitted for M3/M4/M7 musketeers, Matyáš & students) */}
+      {archetype === "trooper" && !isM3MusketSwede && !isM4MusketSwede && !isM7MusketSwede && !isMatyas && !isStudent && (
         <group position={[-0.26, 0, 0.1]}>
           <mesh position={[0, 1.15, 0]} castShadow>
             <cylinderGeometry args={[0.025, 0.028, 2.3, 8]} />
@@ -671,8 +875,8 @@ export function UnitVisual3D({
         <MatchcordCoal weather={weather} roofed={roofed} />
       )}
 
-      {/* 4. Left hand accessory: Jesuit crucifix for Plachý, Marshal's walking cane for Colloredo */}
-      {archetype === "commander" && !isPlachy && (
+      {/* 4. Left hand accessory: Jesuit crucifix for Plachý, iron mill pole-hook for Šípek, walking cane for Colloredo */}
+      {archetype === "commander" && !isPlachy && !isSipek && (
         <mesh position={[-0.28, 0.52, 0.08]} castShadow>
           <cylinderGeometry args={[0.022, 0.02, 1.05, 8]} />
           <meshStandardMaterial
@@ -682,6 +886,18 @@ export function UnitVisual3D({
             opacity={opacity}
           />
         </mesh>
+      )}
+      {isSipek && (
+        <group position={[-0.28, 0.72, 0.1]}>
+          <mesh castShadow>
+            <cylinderGeometry args={[0.022, 0.024, 1.48, 8]} />
+            <meshStandardMaterial color="#5c3821" roughness={0.74} transparent={transparent} opacity={opacity} />
+          </mesh>
+          <mesh position={[0, 0.78, 0.04]} rotation={[0, Math.PI * 0.5, 0]} castShadow>
+            <torusGeometry args={[0.09, 0.02, 6, 12, Math.PI * 1.25]} />
+            <meshStandardMaterial color="#cbd5e1" metalness={0.8} roughness={0.28} transparent={transparent} opacity={opacity} />
+          </mesh>
+        </group>
       )}
       {isPlachy && (
         <group position={[-0.26, 0.96, 0.22]} rotation={[0.2, 0, -0.15]}>

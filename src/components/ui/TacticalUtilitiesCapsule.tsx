@@ -92,15 +92,107 @@ const YARD_FLOORS: typeof PALACE_FLOORS = [
   },
 ];
 
+const MILL_FLOORS: typeof PALACE_FLOORS = [
+  {
+    floor: 2,
+    code: "P2",
+    title: "ui.floor.m4.2.title",
+    subtitle: "ui.floor.m4.2.sub",
+  },
+  {
+    floor: 1,
+    code: "P1",
+    title: "ui.floor.m4.1.title",
+    subtitle: "ui.floor.m4.1.sub",
+  },
+  {
+    floor: 0,
+    code: "P0",
+    title: "ui.floor.m4.0.title",
+    subtitle: "ui.floor.m4.0.sub",
+  },
+];
+
+const KLEMENTINUM_FLOORS: typeof PALACE_FLOORS = [
+  {
+    floor: 2,
+    code: "P2",
+    title: "ui.floor.m5.2.title",
+    subtitle: "ui.floor.m5.2.sub",
+  },
+  {
+    floor: 1,
+    code: "P1",
+    title: "ui.floor.m5.1.title",
+    subtitle: "ui.floor.m5.1.sub",
+  },
+  {
+    floor: 0,
+    code: "P0",
+    title: "ui.floor.m5.0.title",
+    subtitle: "ui.floor.m5.0.sub",
+  },
+];
+
+const HORSE_GATE_FLOORS: typeof PALACE_FLOORS = [
+  {
+    floor: 2,
+    code: "P2",
+    title: "ui.floor.m6.2.title",
+    subtitle: "ui.floor.m6.2.sub",
+  },
+  {
+    floor: 1,
+    code: "P1",
+    title: "ui.floor.m6.1.title",
+    subtitle: "ui.floor.m6.1.sub",
+  },
+  {
+    floor: 0,
+    code: "P0",
+    title: "ui.floor.m6.0.title",
+    subtitle: "ui.floor.m6.0.sub",
+  },
+];
+
+const LIBRARY_FLOORS: typeof PALACE_FLOORS = [
+  {
+    floor: 2,
+    code: "P2",
+    title: "ui.floor.m7.2.title",
+    subtitle: "ui.floor.m7.2.sub",
+  },
+  {
+    floor: 1,
+    code: "P1",
+    title: "ui.floor.m7.1.title",
+    subtitle: "ui.floor.m7.1.sub",
+  },
+  {
+    floor: 0,
+    code: "P0",
+    title: "ui.floor.m7.0.title",
+    subtitle: "ui.floor.m7.0.sub",
+  },
+];
+
 export function TacticalUtilitiesCapsule() {
   const activeFloor = useGameStore((s) => s.activeFloor);
   const scenario = useGameStore((s) => s.scenario);
   const floorMeta =
-    scenario === "mission3"
-      ? YARD_FLOORS
-      : scenario === "mission2"
-        ? TOWER_FLOORS
-        : PALACE_FLOORS;
+    scenario === "mission7"
+      ? LIBRARY_FLOORS
+      : scenario === "mission6"
+        ? HORSE_GATE_FLOORS
+        : scenario === "mission5"
+          ? KLEMENTINUM_FLOORS
+          : scenario === "mission4"
+            ? MILL_FLOORS
+            : scenario === "mission3"
+              ? YARD_FLOORS
+              : scenario === "mission2"
+                ? TOWER_FLOORS
+                : PALACE_FLOORS;
   const selectedUnitId = useGameStore((s) => s.selectedUnitId);
   const units = useGameStore((s) => s.units);
   const reachableTiles = useGameStore((s) => s.reachableTiles);

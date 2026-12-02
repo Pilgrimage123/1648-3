@@ -34,6 +34,7 @@ import {
 } from "../../core/GridSystem";
 import { getGuidedTutorialBeacon } from "../../core/GuidedTutorialSystem";
 import { proposeCordLay, tilesHitByCanister } from "../../core/mission3";
+import { KLEMENTINUM_LIBRARY_GEOMETRY } from "../../core/mission7";
 import {
   doorMeshForwardsClick,
   stairClickChangesFloor,
@@ -54,12 +55,15 @@ import { WorldHtml } from "./WorldHtml";
 import {
   continuousGridToWorld,
   FLOOR_HEIGHT,
+  getFloorElevation,
+  getFloorStoryHeight,
   gridToWorld,
   TILE_SIZE,
 } from "./worldCoords";
 import {
   MISSION1_MOON_POSITION,
   MISSION2_SUN_POSITION,
+  MISSION4_SUN_POSITION,
   skiffPlacement,
   VLTAVA_SUN_SPECULAR_COLOR,
 } from "./diegeticLights";
@@ -203,15 +207,21 @@ function BaroqueImperialGrandStaircase({
 }) {
   const [wx1, wy] = gridToWorld({ x: 11, y: span.fromFloor, z: 22 });
   const [wx2, , wz2] = gridToWorld({ x: 12, y: span.fromFloor, z: 23 });
+  const spanH = Math.max(
+    FLOOR_HEIGHT,
+    getFloorElevation(span.toFloor) - getFloorElevation(span.fromFloor),
+  );
   const centerX = (wx1 + wx2) * 0.5;
   const centerZ = wz2;
   const isTransparent = opacity < 0.99;
-  const stepCount = 14;
+  const stepCount = spanH > 3.5 ? 20 : 14;
   const stairWidth = TILE_SIZE * 2.15;
   const stairLength = TILE_SIZE * 2.2;
   const stoneColor = isHighlighted ? "#a89882" : "#7d7267";
   const railColor = "#9c8b7a";
   const accentColor = isHighlighted ? "#facc15" : "#d4a73f";
+  const diagLen = Math.hypot(stairLength * 0.96, spanH);
+  const pitch = Math.atan2(spanH, stairLength * 0.96);
 
   return (
     <group
@@ -230,21 +240,21 @@ function BaroqueImperialGrandStaircase({
       {[-stairWidth * 0.51, stairWidth * 0.51].map((sx, idx) => (
         <group key={`imp-stringer-${idx}`}>
           <mesh
-            position={[sx, FLOOR_HEIGHT * 0.48, 0]}
-            rotation={[Math.PI * 0.34, 0, 0]}
+            position={[sx, spanH * 0.48, 0]}
+            rotation={[pitch, 0, 0]}
             castShadow={!isTransparent}
             raycast={() => null}
           >
-            <boxGeometry args={[0.18, 0.28, FLOOR_HEIGHT * 1.25]} />
+            <boxGeometry args={[0.18, 0.28, diagLen]} />
             <meshStandardMaterial color={railColor} roughness={0.65} transparent={isTransparent} opacity={opacity} />
           </mesh>
           <mesh
-            position={[sx, FLOOR_HEIGHT * 0.72, 0]}
-            rotation={[Math.PI * 0.34, 0, 0]}
+            position={[sx, spanH * 0.48 + 0.58, 0]}
+            rotation={[pitch, 0, 0]}
             castShadow={!isTransparent}
             raycast={() => null}
           >
-            <boxGeometry args={[0.16, 0.12, FLOOR_HEIGHT * 1.25]} />
+            <boxGeometry args={[0.16, 0.12, diagLen]} />
             <meshStandardMaterial
               color={accentColor}
               metalness={0.55}
@@ -265,21 +275,21 @@ function BaroqueImperialGrandStaircase({
           </mesh>
 
           {/* Sloupek u výstupu v Piano Nobile */}
-          <mesh position={[sx, FLOOR_HEIGHT + 0.45, -stairLength * 0.48]} castShadow={!isTransparent} raycast={() => null}>
+          <mesh position={[sx, spanH + 0.45, -stairLength * 0.48]} castShadow={!isTransparent} raycast={() => null}>
             <boxGeometry args={[0.24, 0.82, 0.24]} />
             <meshStandardMaterial color={railColor} roughness={0.6} transparent={isTransparent} opacity={opacity} />
           </mesh>
-          <mesh position={[sx, FLOOR_HEIGHT + 0.92, -stairLength * 0.48]} castShadow={!isTransparent} raycast={() => null}>
+          <mesh position={[sx, spanH + 0.92, -stairLength * 0.48]} castShadow={!isTransparent} raycast={() => null}>
             <sphereGeometry args={[0.13, 12, 12]} />
             <meshStandardMaterial color={accentColor} metalness={0.7} roughness={0.28} transparent={isTransparent} opacity={opacity} />
           </mesh>
         </group>
       ))}
 
-      {/* 14 pískovcových stupňů stoupajících z přízemí nahoru */}
+      {/* Pískovcové stupně stoupající z přízemí nahoru */}
       {Array.from({ length: stepCount }, (_, i) => {
         const frac = (i + 0.5) / stepCount;
-        const sy = frac * (FLOOR_HEIGHT - 0.1) + 0.08;
+        const sy = frac * (spanH - 0.1) + 0.08;
         const sz = stairLength * 0.48 - frac * (stairLength * 0.96);
         return (
           <group key={`imp-step-${i}`} position={[0, sy, sz]}>
@@ -308,7 +318,7 @@ function BaroqueImperialGrandStaircase({
 }
 
 /**
- * 3D Baroque Straight Staircase (`straight_stairs`) with 8 carved stone steps,
+ * 3D Baroque Straight Staircase (`straight_stairs`) with carved stone steps,
  * twin diagonal stringer beams, side balustrades, newel spheres, and cardinal carpet runner in the palace.
  */
 function BaroqueStraightStaircase({
@@ -331,9 +341,16 @@ function BaroqueStraightStaircase({
     y: span.fromFloor,
     z: span.z,
   });
+  const spanH = Math.max(
+    FLOOR_HEIGHT,
+    getFloorElevation(span.toFloor) - getFloorElevation(span.fromFloor),
+  );
   const rotY = stairDirRotationY(span.stairDir);
   const isTransparent = opacity < 0.99;
-  const stepCount = 8;
+  const stepCount = spanH > 3.5 ? 14 : 8;
+  const runZ = 1.08;
+  const diagLen = Math.hypot(runZ, spanH);
+  const pitch = Math.atan2(spanH, runZ);
   const stoneColor = isHighlighted
     ? "#a89882"
     : span.inPalace
@@ -358,11 +375,11 @@ function BaroqueStraightStaircase({
       {[-0.44, 0.44].map((sx, idx) => (
         <group key={`stringer-${idx}`}>
           <mesh
-            position={[sx, FLOOR_HEIGHT * 0.48, 0]}
-            rotation={[Math.PI * 0.33, 0, 0]}
+            position={[sx, spanH * 0.48, 0]}
+            rotation={[pitch, 0, 0]}
             castShadow={!isTransparent}
           >
-            <boxGeometry args={[0.09, 0.18, FLOOR_HEIGHT * 1.12]} />
+            <boxGeometry args={[0.09, 0.18, diagLen]} />
             <meshStandardMaterial
               color={railColor}
               roughness={0.68}
@@ -371,11 +388,11 @@ function BaroqueStraightStaircase({
             />
           </mesh>
           <mesh
-            position={[sx, FLOOR_HEIGHT * 0.64, 0]}
-            rotation={[Math.PI * 0.33, 0, 0]}
+            position={[sx, spanH * 0.48 + 0.42, 0]}
+            rotation={[pitch, 0, 0]}
             castShadow={!isTransparent}
           >
-            <boxGeometry args={[0.08, 0.08, FLOOR_HEIGHT * 1.12]} />
+            <boxGeometry args={[0.08, 0.08, diagLen]} />
             <meshStandardMaterial
               color={accentColor}
               metalness={span.inPalace || isHighlighted ? 0.55 : 0.2}
@@ -406,10 +423,10 @@ function BaroqueStraightStaircase({
         </group>
       ))}
 
-      {/* 8 carved stone steps ascending from +Z to -Z */}
+      {/* Carved stone steps ascending from +Z to -Z */}
       {Array.from({ length: stepCount }, (_, i) => {
         const frac = (i + 0.5) / stepCount;
-        const sy = frac * (FLOOR_HEIGHT - 0.12) + 0.08;
+        const sy = frac * (spanH - 0.12) + 0.08;
         const sz = 0.52 - frac * 1.04;
         return (
           <group key={`step-${i}`} position={[0, sy, sz]}>
@@ -458,7 +475,7 @@ function BaroqueStraightStaircase({
 
 /**
  * 3D Baroque Spiral Staircase (`spiral_stairs`) with a central stone newel column,
- * 10 helical wedge treads spiraling 297°, and wrought-iron outer balusters.
+ * helical wedge treads, and wrought-iron outer balusters.
  */
 function BaroqueSpiralStaircase({
   span,
@@ -480,9 +497,14 @@ function BaroqueSpiralStaircase({
     y: span.fromFloor,
     z: span.z,
   });
+  const spanH = Math.max(
+    FLOOR_HEIGHT,
+    getFloorElevation(span.toFloor) - getFloorElevation(span.fromFloor),
+  );
   const baseRotY = stairDirRotationY(span.stairDir);
   const isTransparent = opacity < 0.99;
-  const stepCount = 10;
+  const stepCount = spanH > 3.5 ? 18 : 10;
+  const totalTurn = spanH > 3.5 ? Math.PI * 2.85 : Math.PI * 1.65;
   const stoneColor = isHighlighted
     ? "#a89882"
     : span.inPalace
@@ -503,8 +525,8 @@ function BaroqueSpiralStaircase({
       onClick={(e) => onClick(e, span)}
       onContextMenu={(e) => onContextMenu(e, span)}
     >
-      <mesh position={[0, FLOOR_HEIGHT * 0.52, 0]} castShadow={!isTransparent}>
-        <cylinderGeometry args={[0.13, 0.16, FLOOR_HEIGHT + 0.18, 12]} />
+      <mesh position={[0, spanH * 0.52, 0]} castShadow={!isTransparent}>
+        <cylinderGeometry args={[0.13, 0.16, spanH + 0.18, 12]} />
         <meshStandardMaterial
           color={columnColor}
           roughness={0.62}
@@ -512,7 +534,7 @@ function BaroqueSpiralStaircase({
           opacity={opacity}
         />
       </mesh>
-      <mesh position={[0, FLOOR_HEIGHT + 0.16, 0]} castShadow={!isTransparent}>
+      <mesh position={[0, spanH + 0.16, 0]} castShadow={!isTransparent}>
         <sphereGeometry args={[0.14, 12, 12]} />
         <meshStandardMaterial
           color={goldColor}
@@ -525,8 +547,8 @@ function BaroqueSpiralStaircase({
 
       {Array.from({ length: stepCount }, (_, i) => {
         const frac = (i + 0.5) / stepCount;
-        const angle = frac * Math.PI * 1.65;
-        const sy = frac * (FLOOR_HEIGHT - 0.12) + 0.1;
+        const angle = frac * totalTurn;
+        const sy = frac * (spanH - 0.12) + 0.1;
         const radius = 0.34;
         const sx = Math.cos(angle) * radius;
         const sz = Math.sin(angle) * radius;
@@ -1354,7 +1376,7 @@ function DynamicWaterField({ waterTiles }: { waterTiles: TileData[] }) {
   const gridVersion = useGameStore((s) => s.gridVersion);
   const scenario = useGameStore((s) => s.scenario);
   const weather = useGameStore((s) => s.weather);
-  const isMission2 = scenario === "mission2";
+  const isDawnVltava = scenario === "mission2" || scenario === "mission4";
   const tex = useMemo(() => getBaroqueTextureSet(), []);
   const waterProfile = useMemo(
     () => getBaroqueWaterProfile(scenario, weather),
@@ -1362,8 +1384,11 @@ function DynamicWaterField({ waterTiles }: { waterTiles: TileData[] }) {
   );
 
   const sunDir = useMemo(
-    () => new THREE.Vector3(...MISSION2_SUN_POSITION).normalize(),
-    [],
+    () =>
+      new THREE.Vector3(
+        ...(scenario === "mission4" ? MISSION4_SUN_POSITION : MISSION2_SUN_POSITION),
+      ).normalize(),
+    [scenario],
   );
   const moonDir = useMemo(
     () => new THREE.Vector3(...MISSION1_MOON_POSITION).normalize(),
@@ -1470,7 +1495,7 @@ function DynamicWaterField({ waterTiles }: { waterTiles: TileData[] }) {
     mesh.instanceMatrix.needsUpdate = true;
     if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     if (count > 0) mesh.computeBoundingSphere();
-  }, [waterEntries, isMission2, baseCol, waveCol, tempCol]);
+  }, [waterEntries, isDawnVltava, baseCol, waveCol, tempCol]);
 
   useFrame(({ clock, camera }, delta) => {
     const mesh = meshRef.current;
@@ -1488,7 +1513,7 @@ function DynamicWaterField({ waterTiles }: { waterTiles: TileData[] }) {
     }
 
     const count = Math.min(waterEntries.length, MAX_WATER_TILES);
-    if (isMission2) {
+    if (isDawnVltava) {
       // Vltava: Proud řeky na sever (-Z) + klidný ranní sluneční odlesk bez blikání dlaždic (ADR-0018)
       for (let i = 0; i < count; i++) {
         const { tile, wx, wy, wz } = waterEntries[i]!;
@@ -1828,17 +1853,25 @@ export function InstancedBattlefield() {
         }
       }
 
+      const isM7CustomProp =
+        scenario === "mission7" &&
+        t.obstacle === "low_wall" &&
+        t.coord.x >= 4 &&
+        t.coord.x <= 19 &&
+        t.coord.z >= 6 &&
+        t.coord.z <= 21;
+
       if (t.coord.y === 0) {
-        if (t.obstacle === "low_wall") low0.push(t);
+        if (t.obstacle === "low_wall" && !isM7CustomProp) low0.push(t);
         else if (t.obstacle === "high_wall") high0.push(t);
         else if (t.obstacle === "pillar") pillar0.push(t);
         else if (t.obstacle === "powder_keg") kegs0.push(t);
       } else if (t.coord.y === 1) {
-        if (t.obstacle === "low_wall") low1.push(t);
+        if (t.obstacle === "low_wall" && !isM7CustomProp) low1.push(t);
         else if (t.obstacle === "high_wall") high1.push(t);
         else if (t.obstacle === "pillar") pillar1.push(t);
       } else if (t.coord.y === 2) {
-        if (t.obstacle === "low_wall") low2.push(t);
+        if (t.obstacle === "low_wall" && !isM7CustomProp) low2.push(t);
         else if (t.obstacle === "high_wall") high2.push(t);
         else if (t.obstacle === "pillar") pillar2.push(t);
       }
@@ -1956,6 +1989,8 @@ export function InstancedBattlefield() {
     const isMission1 = scenario === "mission1";
     const isMission2 = scenario === "mission2";
     const isMission3 = scenario === "mission3";
+    const isMission4 = scenario === "mission4";
+    const isMission7 = scenario === "mission7";
     const inPalace = isMission2
       ? tile.coord.x >= 10 && tile.coord.x <= 18 && tile.coord.z >= 10 && tile.coord.z <= 18
       : isMission1 && tile.coord.z >= 15 && tile.coord.x >= 2 && tile.coord.x <= 21;
@@ -1963,7 +1998,7 @@ export function InstancedBattlefield() {
     if (tile.isLadder || (tile.stairType && tHasStair(tile))) {
       _color.setHex(inPalace ? 0x80654b : 0x8a6548);
     } else if (tile.surface === "water") {
-      if (isMission2) {
+      if (isMission2 || isMission4) {
         _color.setHex(checker ? 0x1f566e : 0x1c4f66);
       } else {
         _color.setHex(checker ? 0x14465e : 0x123f56);
@@ -1973,16 +2008,24 @@ export function InstancedBattlefield() {
     } else if (tile.surface === "scorched_ruin" || dmg >= 2) {
       _color.setHex(checker ? 0x2c221e : 0x241b18);
     } else if (tile.surface === "rubble" || dmg === 1) {
-      if (inPalace || isMission2) {
+      if (inPalace || isMission2 || isMission4 || isMission7) {
         _color.setHex(checker ? 0x5c5047 : 0x52473f);
       } else {
         _color.setHex(checker ? 0x47413c : 0x3f3935);
       }
     } else if (tile.surface === "palace_carpet") {
-      _color.setHex(checker ? 0x7d2831 : 0x6b2129);
+      if (isMission7) {
+        // Barokní knihovní sál Klementina: intarzované ořechovo-dubové parkety se středovým vzorem
+        _color.setHex(checker ? 0xd2ad7c : 0xc29b68);
+      } else {
+        _color.setHex(checker ? 0x7d2831 : 0x6b2129);
+      }
     } else if (tile.surface === "stone_floor") {
-      if (isMission2 || isMission3) {
-        // Staroměstská mostecká věž & Prachový dvůr: pískovcová dlažba
+      if (isMission7) {
+        // Klementinum: vzorované dřevěné versailleské dubové parkety (teplý tón pro 100% čitelnost vzoru i taktické mřížky)
+        _color.setHex(checker ? 0xe8d7bd : 0xdcc8aa);
+      } else if (isMission2 || isMission3 || isMission4) {
+        // Staroměstská mostecká věž, Prachový dvůr & Staroměstské mlýny: pískovcová dlažba
         _color.setHex(checker ? 0x6b5d50 : 0x5f5246);
       } else {
         // Velkopřevorský palác: teplá leštěná vápencová parketová dlažba
@@ -1990,6 +2033,19 @@ export function InstancedBattlefield() {
       }
     } else if (tile.surface === "wood_roof") {
       _color.setHex(checker ? 0x5e4531 : 0x543c2a);
+    } else if (isMission4) {
+      // Staroměstské mlýny (Mission 4): vlhký brod (x=8..10, z=12..16) vs. pískovcové nábřeží
+      const isFord =
+        tile.coord.y === 0 &&
+        tile.coord.x >= 8 &&
+        tile.coord.x <= 10 &&
+        tile.coord.z >= 12 &&
+        tile.coord.z <= 16;
+      if (isFord) {
+        _color.setHex(checker ? 0x4b585f : 0x424e55);
+      } else {
+        _color.setHex(checker ? 0x5b5147 : 0x50473e);
+      }
     } else if (isMission3) {
       // Prachový dvůr (Mission 3): teplá zemitá pískovcovo-břidlicová dlažba, jasně odlišená od tyrkysové Čertovky
       const isCordOrLane =
@@ -2164,6 +2220,7 @@ export function InstancedBattlefield() {
       list: TileData[],
       heightOffset: number,
       colorFn: (tile: TileData, dmg: number) => number,
+      scaleY = 1,
     ) => {
       if (!mesh) return;
       const cap = mesh.instanceMatrix.count;
@@ -2173,7 +2230,7 @@ export function InstancedBattlefield() {
         const [wx, wy, wz] = gridToWorld(tile.coord);
         _dummy.position.set(wx, wy + heightOffset, wz);
         _dummy.rotation.set(0, 0, 0);
-        _dummy.scale.set(1, 1, 1);
+        _dummy.scale.set(1, scaleY, 1);
         _dummy.updateMatrix();
         mesh.setMatrixAt(i, _dummy.matrix);
 
@@ -2270,7 +2327,11 @@ export function InstancedBattlefield() {
       if (c.y !== effectiveViewFloor) return false;
       // Never stub a wall jamb directly adjacent to a doorway on the same floor,
       // so 3D doors and portals remain anchored into full-height wall jambs on both sides.
-      const skipJambLock = scenario === "mission3" && c.z === 15;
+      const skipJambLock =
+        (scenario === "mission3" && c.z === 15) ||
+        (scenario === "mission4" && c.y === 0 && c.x === 11 && c.z >= 9 && c.z <= 12) ||
+        (scenario === "mission5" && c.y === 0 && (c.z === 22 || c.z === 18)) ||
+        (scenario === "mission7" && c.z === 22);
       if (
         !skipJambLock &&
         (grid.getDoor({ x: c.x - 1, y: c.y, z: c.z }) ||
@@ -2316,6 +2377,78 @@ export function InstancedBattlefield() {
             return true;
           }
         }
+      } else if (scenario === "mission4") {
+        // Old Town Millhouse & Water Tower perimeter walls stub cleanly on the camera-facing side
+        const inMillP0 = c.y === 0 && c.x >= 11 && c.x <= 18 && c.z >= 9 && c.z <= 17;
+        const inLoftP1 = c.y === 1 && c.x >= 13 && c.x <= 18 && c.z >= 11 && c.z <= 17;
+        const inCrownP2 = c.y === 2 && c.x >= 15 && c.x <= 18 && c.z >= 14 && c.z <= 17;
+        if (inMillP0) {
+          const onSouthFront = c.z === 17 && camDirZ > 0.25;
+          const onNorthFront = c.z === 9 && camDirZ < -0.25;
+          const onEastFront = c.x === 18 && camDirX > 0.25;
+          const onWestFront = c.x === 11 && camDirX < -0.25;
+          // Also stub the NW corner beside Šípek (10,0,11) & West Sluice (10,0,10) so they remain clearly visible from SE camera
+          const onSipekSluiceSightline =
+            c.x === 11 && c.z >= 9 && c.z <= 12 && camDirX > 0.15 && camDirZ > 0.15;
+          if (
+            onSouthFront ||
+            onNorthFront ||
+            onEastFront ||
+            onWestFront ||
+            onSipekSluiceSightline
+          ) {
+            return true;
+          }
+        } else if (inLoftP1) {
+          const onSouthFront = c.z === 17 && camDirZ > 0.25;
+          const onNorthFront = c.z === 11 && camDirZ < -0.25;
+          const onEastFront = c.x === 18 && camDirX > 0.25;
+          const onWestFront = c.x === 13 && camDirX < -0.25;
+          if (onSouthFront || onNorthFront || onEastFront || onWestFront) {
+            return true;
+          }
+        } else if (inCrownP2) {
+          const onSouthFront = c.z === 17 && camDirZ > 0.25;
+          const onNorthFront = c.z === 14 && camDirZ < -0.25;
+          const onEastFront = c.x === 18 && camDirX > 0.25;
+          const onWestFront = c.x === 15 && camDirX < -0.25;
+          if (onSouthFront || onNorthFront || onEastFront || onWestFront) {
+            return true;
+          }
+        }
+      } else if (scenario === "mission5") {
+        // Klementinum cloister & Jesuit printing shop walls stub cleanly on camera-facing sides
+        const onSouthFront = (c.z === 22 || (c.y === 1 && c.z === 20) || (c.y === 0 && c.z === 18)) && camDirZ > 0.25;
+        const onNorthFront = c.z === 9 && camDirZ < -0.25;
+        const onEastFront = c.x === 16 && camDirX > 0.25;
+        const onWestFront = c.x === 7 && camDirX < -0.25;
+        if (onSouthFront || onNorthFront || onEastFront || onWestFront) {
+          return true;
+        }
+      } else if (scenario === "mission6") {
+        // Horse Gate subterranean mine gallery (P0), retrenchment (P1), & bastion watchtower (P2) stub cleanly on camera-facing walls
+        const onSouthFront =
+          ((c.y === 0 && c.z === 16) || (c.y === 1 && c.z === 19) || (c.y === 2 && c.z === 14)) &&
+          camDirZ > 0.25;
+        const onNorthFront = (c.z === 12 || (c.y === 0 && c.z === 8)) && camDirZ < -0.25;
+        const onEastFront = (c.x === 18 || (c.y === 2 && c.x === 10)) && camDirX > 0.25;
+        const onWestFront = c.x === 6 && camDirX < -0.25;
+        if (onSouthFront || onNorthFront || onEastFront || onWestFront) {
+          return true;
+        }
+      } else if (scenario === "mission7") {
+        // Klementinum Baroque Library Hall perimeter & gallery walls stub ONLY on camera-facing cutaway sides,
+        // keeping back walls full-height behind bookcases and arched clerestory windows.
+        const cw = KLEMENTINUM_LIBRARY_GEOMETRY.cutawayWalls;
+        const onSouthFront =
+          (cw.southZ as readonly number[]).includes(c.z) && camDirZ > 0.25;
+        const onNorthFront =
+          (cw.northZ as readonly number[]).includes(c.z) && camDirZ < -0.25;
+        const onEastFront =
+          (cw.eastX as readonly number[]).includes(c.x) && camDirX > 0.25;
+        const onWestFront =
+          (cw.westX as readonly number[]).includes(c.x) && camDirX < -0.25;
+        return onSouthFront || onNorthFront || onEastFront || onWestFront;
       } else if (c.y === 1) {
         return c.z === 26 || c.x === 8 || c.x === 15;
       }
@@ -2342,16 +2475,17 @@ export function InstancedBattlefield() {
       clamped.forEach((tile, i) => {
         const [wx, wy, wz] = gridToWorld(tile.coord);
         const front = isFrontWall(tile.coord);
+        const storyH = getFloorStoryHeight(tile.coord.y, scenario);
         if (front) {
           // Wall Stub (0.35m výška s pískovcovou římsou)
           _dummy.position.set(wx, wy + 0.175, wz);
           _dummy.rotation.set(0, 0, 0);
           _dummy.scale.set(1, 0.35 / FLOOR_HEIGHT, 1);
         } else {
-          // Zadní / boční zeď v plné výšce
-          _dummy.position.set(wx, wy + FLOOR_HEIGHT * 0.5, wz);
+          // Zadní / boční zeď v plné výšce patra (4.6m v přízemí Klementina!)
+          _dummy.position.set(wx, wy + storyH * 0.5, wz);
           _dummy.rotation.set(0, 0, 0);
-          _dummy.scale.set(1, 1, 1);
+          _dummy.scale.set(1, storyH / FLOOR_HEIGHT, 1);
         }
         _dummy.updateMatrix();
         mesh.setMatrixAt(i, _dummy.matrix);
@@ -2360,13 +2494,47 @@ export function InstancedBattlefield() {
         const isM1 = scenario === "mission1";
         const isM2 = scenario === "mission2";
         const isM3 = scenario === "mission3";
+        const isM4 = scenario === "mission4";
+        const isM5 = scenario === "mission5";
+        const isM6 = scenario === "mission6";
+        const isM7 = scenario === "mission7";
         if (front) {
           _color.setHex(
-            dmg >= 2 ? 0x2b231f : isM2 || isM3 ? 0x8d806d : 0xa39281,
+            dmg >= 2
+              ? 0x2b231f
+              : isM7
+                ? 0xe0d5c1
+                : isM6
+                  ? tile.coord.y === 0
+                    ? 0x4b433b
+                    : 0x6b6157
+                  : isM5
+                    ? 0x9b8e7d
+                    : isM2 || isM3 || isM4
+                      ? 0x8d806d
+                      : 0xa39281,
           );
-        } else if (isM2) {
+        } else if (isM7) {
           _color.setHex(
-            dmg >= 2 ? 0x2b231f : dmg === 1 ? 0x685d50 : 0x827563,
+            dmg >= 2 ? 0x2b231f : dmg === 1 ? 0x8f806d : 0xdcd0bc,
+          );
+        } else if (isM6) {
+          _color.setHex(
+            dmg >= 2
+              ? 0x2b231f
+              : dmg === 1
+                ? 0x4b433b
+                : tile.coord.y === 0
+                  ? 0x4d443c
+                  : 0x6e645a,
+          );
+        } else if (isM5) {
+          _color.setHex(
+            dmg >= 2 ? 0x2b231f : dmg === 1 ? 0x6d6358 : 0x8d8173,
+          );
+        } else if (isM2 || isM4) {
+          _color.setHex(
+            dmg >= 2 ? 0x2b231f : dmg === 1 ? 0x685d50 : isM4 ? 0x877a6a : 0x827563,
           );
         } else if (isM3) {
           _color.setHex(
@@ -2409,7 +2577,7 @@ export function InstancedBattlefield() {
 
           _dummy.position.set(
             wx,
-            front ? wy + 0.4 : wy + FLOOR_HEIGHT - 0.22,
+            front ? wy + 0.4 : wy + storyH - 0.22,
             wz,
           );
           _dummy.updateMatrix();
@@ -2430,36 +2598,42 @@ export function InstancedBattlefield() {
 
     const isM1 = scenario === "mission1";
     const isM2 = scenario === "mission2";
+    const isM7 = scenario === "mission7";
+    const storyH0 = getFloorStoryHeight(0, scenario);
+    const storyH1 = getFloorStoryHeight(1, scenario);
     populateWithColor(low0MeshRef.current, obstacles.low0, 0.42, (t, dmg) => {
       if (dmg >= 2) return 0x29211d;
-      if (isM1 && t.coord.z >= 15) return dmg === 1 ? 0x4a3525 : 0x5c3a21;
+      if ((isM1 && t.coord.z >= 15) || isM7) return dmg === 1 ? 0x4a3525 : 0x5c3a21;
       return dmg === 1 ? 0x4d463f : isM2 ? 0x6b6052 : 0x61584f;
     });
     populateWithColor(low0CapMeshRef.current, obstacles.low0, 0.85, (t, dmg) => {
       if (dmg >= 2) return 0x382e29;
-      if (isM1 && t.coord.z >= 15) return dmg === 1 ? 0x8c734b : 0xc89d3c;
+      if ((isM1 && t.coord.z >= 15) || isM7) return dmg === 1 ? 0x8c734b : 0xc89d3c;
       return dmg === 1 ? 0x6b6259 : isM2 ? 0x857867 : 0x857b70;
     });
 
     populateHighWalls(high0MeshRef.current, obstacles.high0, high0TrimRef.current);
 
+    const p0H = isM7 ? storyH0 - 0.24 : storyH0;
     populateWithColor(
       pillar0MeshRef.current,
       obstacles.pillar0,
-      FLOOR_HEIGHT * 0.5,
+      p0H * 0.5,
       (t, dmg) => {
         if (dmg >= 2) return 0x2e2622;
+        if (isM7) return dmg === 1 ? 0x8d7e6c : 0xc2b299;
         if (isM1 && t.coord.z >= 15) return dmg === 1 ? 0x695e54 : 0x8c7b6b;
         return dmg === 1 ? 0x4f4943 : isM2 ? 0x766a59 : 0x696158;
       },
+      p0H / FLOOR_HEIGHT,
     );
     populateWithColor(
       pillar0CapMeshRef.current,
       obstacles.pillar0,
-      FLOOR_HEIGHT - 0.14,
+      isM7 ? storyH0 - 0.22 : storyH0 - 0.14,
       (t, dmg) => {
         if (dmg >= 2) return 0x3d332c;
-        if (isM1 && t.coord.z >= 15) return dmg === 1 ? 0x94793b : 0xd4a73f;
+        if ((isM1 && t.coord.z >= 15) || isM7) return dmg === 1 ? 0x94793b : 0xe2b84a;
         return dmg === 1 ? 0x6e655c : isM2 ? 0x8d7f6c : 0x91867a;
       },
     );
@@ -2468,7 +2642,7 @@ export function InstancedBattlefield() {
     populateWithColor(low1MeshRef.current, obstacles.low1, 0.42, (t, dmg) =>
       dmg >= 2
         ? 0x2e2520
-        : isM1 && t.coord.z >= 15
+        : (isM1 && t.coord.z >= 15) || isM7
           ? 0x5c3a21
           : isM2
             ? 0x6d6152
@@ -2477,30 +2651,42 @@ export function InstancedBattlefield() {
     populateWithColor(low1CapMeshRef.current, obstacles.low1, 0.85, (t, dmg) =>
       dmg >= 2
         ? 0x382e29
-        : isM1 && t.coord.z >= 15
+        : (isM1 && t.coord.z >= 15) || isM7
           ? 0xd4a73f
           : isM2
             ? 0x857867
             : 0x91867a,
     );
     populateHighWalls(high1MeshRef.current, obstacles.high1, high1TrimRef.current);
-    populateWithColor(pillar1MeshRef.current, obstacles.pillar1, 1.0, (t, dmg) =>
-      dmg >= 2
-        ? 0x362c26
-        : isM1 && t.coord.z >= 15
-          ? 0x948473
-          : isM2
-            ? 0x796d5c
-            : 0x8c8277,
+    const p1H = isM7 ? storyH1 - 0.16 : 2.0;
+    populateWithColor(
+      pillar1MeshRef.current,
+      obstacles.pillar1,
+      p1H * 0.5,
+      (t, dmg) =>
+        dmg >= 2
+          ? 0x362c26
+          : isM7
+            ? 0xa89782
+            : isM1 && t.coord.z >= 15
+              ? 0x948473
+              : isM2
+                ? 0x796d5c
+                : 0x8c8277,
+      p1H / 2.0,
     );
-    populateWithColor(pillar1CapMeshRef.current, obstacles.pillar1, 1.94, (t, dmg) =>
-      dmg >= 2
-        ? 0x3d332c
-        : isM1 && t.coord.z >= 15
-          ? 0xd4a73f
-          : isM2
-            ? 0x948570
-            : 0x9c8b7a,
+    populateWithColor(
+      pillar1CapMeshRef.current,
+      obstacles.pillar1,
+      isM7 ? storyH1 - 0.14 : 1.94,
+      (t, dmg) =>
+        dmg >= 2
+          ? 0x3d332c
+          : (isM1 && t.coord.z >= 15) || isM7
+            ? 0xd4a73f
+            : isM2
+              ? 0x948570
+              : 0x9c8b7a,
     );
     populateWithColor(low2MeshRef.current, obstacles.low2, 0.42, (_, dmg) =>
       dmg >= 2 ? 0x2e2520 : isM2 ? 0x756958 : 0x787067,
@@ -3000,11 +3186,20 @@ export function InstancedBattlefield() {
       >
         <boxGeometry args={[TILE_SIZE * 0.96, 0.16, TILE_SIZE * 0.96]} />
         <meshStandardMaterial
-          roughness={0.86}
-          metalness={0.05}
-          map={baroqueTex.floorParquetAlbedo}
-          bumpMap={baroqueTex.floorMicroReliefBump}
-          bumpScale={0.018}
+          key={scenario === "mission7" ? "ground-m7-parquet" : "ground-std"}
+          roughness={scenario === "mission7" ? 0.62 : 0.86}
+          metalness={scenario === "mission7" ? 0.08 : 0.05}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.libraryParquetAlbedo
+              : baroqueTex.floorParquetAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.libraryParquetBump
+              : baroqueTex.floorMicroReliefBump
+          }
+          bumpScale={scenario === "mission7" ? 0.032 : 0.018}
         />
       </instancedMesh>
 
@@ -3012,6 +3207,7 @@ export function InstancedBattlefield() {
       <instancedMesh
         ref={upperMeshRef}
         args={[undefined, undefined, MAX_UPPER_FLOOR_TILES]}
+        visible={!upperCutaway}
         frustumCulled={false}
         castShadow={!upperCutaway}
         receiveShadow
@@ -3024,11 +3220,20 @@ export function InstancedBattlefield() {
       >
         <boxGeometry args={[TILE_SIZE * 0.96, 0.16, TILE_SIZE * 0.96]} />
         <meshStandardMaterial
-          roughness={0.78}
-          metalness={0.06}
-          map={baroqueTex.floorParquetAlbedo}
-          bumpMap={baroqueTex.floorMicroReliefBump}
-          bumpScale={0.018}
+          key={scenario === "mission7" ? "upper-m7-parquet" : "upper-std"}
+          roughness={scenario === "mission7" ? 0.62 : 0.78}
+          metalness={scenario === "mission7" ? 0.08 : 0.06}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.libraryParquetAlbedo
+              : baroqueTex.floorParquetAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.libraryParquetBump
+              : baroqueTex.floorMicroReliefBump
+          }
+          bumpScale={scenario === "mission7" ? 0.032 : 0.018}
           transparent={upperCutaway}
           opacity={upperCutaway ? 0.04 : 1}
           depthWrite={!upperCutaway}
@@ -3039,6 +3244,7 @@ export function InstancedBattlefield() {
       <instancedMesh
         ref={watchtowerMeshRef}
         args={[undefined, undefined, MAX_WATCHTOWER_TILES]}
+        visible={!watchtowerCutaway}
         frustumCulled={false}
         castShadow={!watchtowerCutaway}
         receiveShadow
@@ -3109,11 +3315,19 @@ export function InstancedBattlefield() {
       >
         <boxGeometry args={[TILE_SIZE * 0.96, FLOOR_HEIGHT, TILE_SIZE * 0.96]} />
         <meshStandardMaterial
-          roughness={0.78}
-          metalness={0.08}
-          map={baroqueTex.masonryStoneAlbedo}
-          bumpMap={baroqueTex.masonryAshlarBump}
-          bumpScale={0.085}
+          roughness={scenario === "mission7" ? 0.66 : 0.78}
+          metalness={scenario === "mission7" ? 0.04 : 0.08}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.baroqueStuccoAlbedo
+              : baroqueTex.masonryStoneAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.floorMicroReliefBump
+              : baroqueTex.masonryAshlarBump
+          }
+          bumpScale={scenario === "mission7" ? 0.018 : 0.085}
         />
       </instancedMesh>
       <instancedMesh
@@ -3126,28 +3340,45 @@ export function InstancedBattlefield() {
       >
         <boxGeometry args={[TILE_SIZE * 1.03, 0.14, TILE_SIZE * 1.03]} />
         <meshStandardMaterial
-          roughness={0.64}
-          metalness={0.2}
-          map={baroqueTex.masonryStoneAlbedo}
-          bumpMap={baroqueTex.masonryAshlarBump}
-          bumpScale={0.05}
+          roughness={scenario === "mission7" ? 0.48 : 0.64}
+          metalness={scenario === "mission7" ? 0.28 : 0.2}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.baroqueStuccoAlbedo
+              : baroqueTex.masonryStoneAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.floorMicroReliefBump
+              : baroqueTex.masonryAshlarBump
+          }
+          bumpScale={scenario === "mission7" ? 0.016 : 0.05}
         />
       </instancedMesh>
       <instancedMesh
         ref={high1TrimRef}
         args={[undefined, undefined, 320]}
         count={obstacles.high1.length * 2}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
       >
         <boxGeometry args={[TILE_SIZE * 1.03, 0.14, TILE_SIZE * 1.03]} />
         <meshStandardMaterial
-          roughness={0.64}
-          metalness={0.2}
-          map={baroqueTex.masonryStoneAlbedo}
-          bumpMap={baroqueTex.masonryAshlarBump}
-          bumpScale={0.05}
+          roughness={scenario === "mission7" ? 0.48 : 0.64}
+          metalness={scenario === "mission7" ? 0.28 : 0.2}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.baroqueStuccoAlbedo
+              : baroqueTex.masonryStoneAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.floorMicroReliefBump
+              : baroqueTex.masonryAshlarBump
+          }
+          bumpScale={scenario === "mission7" ? 0.016 : 0.05}
           transparent={upperCutaway}
           opacity={upperCutaway ? 0.04 : 1}
           depthWrite={!upperCutaway}
@@ -3157,17 +3388,26 @@ export function InstancedBattlefield() {
         ref={high2TrimRef}
         args={[undefined, undefined, 128]}
         count={obstacles.high2.length * 2}
+        visible={!watchtowerCutaway}
         castShadow={!watchtowerCutaway}
         receiveShadow
         raycast={() => null}
       >
         <boxGeometry args={[TILE_SIZE * 1.03, 0.14, TILE_SIZE * 1.03]} />
         <meshStandardMaterial
-          roughness={0.64}
-          metalness={0.2}
-          map={baroqueTex.masonryStoneAlbedo}
-          bumpMap={baroqueTex.masonryAshlarBump}
-          bumpScale={0.05}
+          roughness={scenario === "mission7" ? 0.48 : 0.64}
+          metalness={scenario === "mission7" ? 0.28 : 0.2}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.baroqueStuccoAlbedo
+              : baroqueTex.masonryStoneAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.floorMicroReliefBump
+              : baroqueTex.masonryAshlarBump
+          }
+          bumpScale={scenario === "mission7" ? 0.016 : 0.05}
           transparent={watchtowerCutaway}
           opacity={watchtowerCutaway ? 0.04 : 1}
           depthWrite={!watchtowerCutaway}
@@ -3232,6 +3472,7 @@ export function InstancedBattlefield() {
         ref={low1MeshRef}
         args={[undefined, undefined, 64]}
         count={obstacles.low1.length}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
@@ -3252,6 +3493,7 @@ export function InstancedBattlefield() {
         ref={low1CapMeshRef}
         args={[undefined, undefined, 64]}
         count={obstacles.low1.length}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
@@ -3273,17 +3515,26 @@ export function InstancedBattlefield() {
         ref={high1MeshRef}
         args={[undefined, undefined, 160]}
         count={obstacles.high1.length}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
       >
         <boxGeometry args={[TILE_SIZE * 0.96, FLOOR_HEIGHT, TILE_SIZE * 0.96]} />
         <meshStandardMaterial
-          roughness={0.76}
-          metalness={0.08}
-          map={baroqueTex.masonryStoneAlbedo}
-          bumpMap={baroqueTex.masonryAshlarBump}
-          bumpScale={0.085}
+          roughness={scenario === "mission7" ? 0.66 : 0.76}
+          metalness={scenario === "mission7" ? 0.04 : 0.08}
+          map={
+            scenario === "mission7"
+              ? baroqueTex.baroqueStuccoAlbedo
+              : baroqueTex.masonryStoneAlbedo
+          }
+          bumpMap={
+            scenario === "mission7"
+              ? baroqueTex.floorMicroReliefBump
+              : baroqueTex.masonryAshlarBump
+          }
+          bumpScale={scenario === "mission7" ? 0.018 : 0.085}
           transparent={upperCutaway}
           opacity={upperCutaway ? 0.04 : 1}
           depthWrite={!upperCutaway}
@@ -3294,6 +3545,7 @@ export function InstancedBattlefield() {
         ref={pillar1MeshRef}
         args={[undefined, undefined, 64]}
         count={obstacles.pillar1.length}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
@@ -3313,6 +3565,7 @@ export function InstancedBattlefield() {
         ref={pillar1CapMeshRef}
         args={[undefined, undefined, 64]}
         count={obstacles.pillar1.length}
+        visible={!upperCutaway}
         castShadow={!upperCutaway}
         receiveShadow
         raycast={() => null}
@@ -3335,6 +3588,7 @@ export function InstancedBattlefield() {
         ref={low2MeshRef}
         args={[undefined, undefined, 32]}
         count={obstacles.low2.length}
+        visible={!watchtowerCutaway}
         castShadow={!watchtowerCutaway}
         receiveShadow
         raycast={() => null}
@@ -3355,6 +3609,7 @@ export function InstancedBattlefield() {
         ref={high2MeshRef}
         args={[undefined, undefined, 64]}
         count={obstacles.high2.length}
+        visible={!watchtowerCutaway}
         castShadow={!watchtowerCutaway}
         receiveShadow
         raycast={() => null}
@@ -3376,6 +3631,7 @@ export function InstancedBattlefield() {
         ref={pillar2MeshRef}
         args={[undefined, undefined, 32]}
         count={obstacles.pillar2.length}
+        visible={!watchtowerCutaway}
         castShadow={!watchtowerCutaway}
         receiveShadow
         raycast={() => null}
@@ -3518,6 +3774,7 @@ export function InstancedBattlefield() {
         return (
           <group
             key={`stair-group-${span.x}-${span.z}-${span.fromFloor}-${span.toFloor}`}
+            visible={span.fromFloor <= effectiveViewFloor}
           >
             {span.stairType === "spiral_stairs" ? (
               <BaroqueSpiralStaircase
@@ -3552,7 +3809,17 @@ export function InstancedBattlefield() {
 
             {showPortalBadge && (span.stairType !== "grand_stairs" || (span.x === 11 && span.z === 22)) && (
               <WorldHtml
-                position={[badgeX, sy + FLOOR_HEIGHT * 0.58, sz]}
+                position={[
+                  badgeX,
+                  sy +
+                    Math.max(
+                      FLOOR_HEIGHT,
+                      getFloorElevation(span.toFloor) -
+                        getFloorElevation(span.fromFloor),
+                    ) *
+                      0.52,
+                  sz,
+                ]}
                 center
                 distanceFactor={19}
                 zIndexRange={[12, 0]}
@@ -3841,37 +4108,40 @@ export function InstancedBattlefield() {
       {hoveredTile && (
         <group position={gridToWorld(hoveredTile)}>
           {/* Svislá kotva kurzoru (Cursor Drop Line) k zemi (ADR-0010 Ticket 05) */}
-          {hoveredTile.y > 0 && (
-            <>
-              <Line
-                points={[
-                  [0, 0, 0],
-                  [0, -(hoveredTile.y * FLOOR_HEIGHT), 0],
-                ]}
-                color="#facc15"
-                dashed
-                dashScale={8}
-                dashSize={0.25}
-                gapSize={0.15}
-                lineWidth={2.2}
-                transparent
-                opacity={0.7}
-              />
-              <mesh
-                position={[0, -(hoveredTile.y * FLOOR_HEIGHT) + 0.02, 0]}
-                rotation={[-Math.PI * 0.5, 0, 0]}
-                raycast={() => null}
-              >
-                <ringGeometry args={[TILE_SIZE * 0.22, TILE_SIZE * 0.28, 16]} />
-                <meshBasicMaterial
+          {hoveredTile.y > 0 && (() => {
+            const dropH = getFloorElevation(hoveredTile.y);
+            return (
+              <>
+                <Line
+                  points={[
+                    [0, 0, 0],
+                    [0, -dropH, 0],
+                  ]}
                   color="#facc15"
+                  dashed
+                  dashScale={8}
+                  dashSize={0.25}
+                  gapSize={0.15}
+                  lineWidth={2.2}
                   transparent
-                  opacity={0.65}
-                  side={THREE.DoubleSide}
+                  opacity={0.7}
                 />
-              </mesh>
-            </>
-          )}
+                <mesh
+                  position={[0, -dropH + 0.02, 0]}
+                  rotation={[-Math.PI * 0.5, 0, 0]}
+                  raycast={() => null}
+                >
+                  <ringGeometry args={[TILE_SIZE * 0.22, TILE_SIZE * 0.28, 16]} />
+                  <meshBasicMaterial
+                    color="#facc15"
+                    transparent
+                    opacity={0.65}
+                    side={THREE.DoubleSide}
+                  />
+                </mesh>
+              </>
+            );
+          })()}
 
           <mesh position={[0, 0.048, 0]} rotation={[-Math.PI * 0.5, 0, Math.PI * 0.25]} raycast={() => null}>
             <ringGeometry args={[TILE_SIZE * 0.54, TILE_SIZE * 0.65, 4]} />

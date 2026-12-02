@@ -12,6 +12,10 @@ import {
   maxSafeTotalHeight,
   MISSION2_BOARD_BOUNDS,
   MISSION3_BOARD_BOUNDS,
+  MISSION4_BOARD_BOUNDS,
+  MISSION5_BOARD_BOUNDS,
+  MISSION6_BOARD_BOUNDS,
+  MISSION7_BOARD_BOUNDS,
   STANDARD_BOARD_BOUNDS,
   type MissionId,
 } from "./pragueArchitecture";
@@ -42,20 +46,32 @@ test("localToWorld transforms canonical house +Z front normal accurately across 
   }
 });
 
-test("all 3 missions synthesize enlarged Renaissance, Baroque, and Gothic Prague houses within camera clearance", () => {
+test("all 7 missions synthesize enlarged Renaissance, Baroque, and Gothic Prague houses within camera clearance", () => {
   const configs: Array<{ mission: MissionId; night: boolean; seed: number }> = [
     { mission: "mission1", night: true, seed: 1648 },
     { mission: "mission2", night: false, seed: 2607 },
     { mission: "mission3", night: true, seed: 2707 },
+    { mission: "mission4", night: false, seed: 1208 },
+    { mission: "mission5", night: true, seed: 2809 },
+    { mission: "mission6", night: true, seed: 2510 },
+    { mission: "mission7", night: true, seed: 3110 },
   ];
 
   for (const cfg of configs) {
     const bounds =
-      cfg.mission === "mission3"
-        ? MISSION3_BOARD_BOUNDS
-        : cfg.mission === "mission2"
-          ? MISSION2_BOARD_BOUNDS
-          : STANDARD_BOARD_BOUNDS;
+      cfg.mission === "mission7"
+        ? MISSION7_BOARD_BOUNDS
+        : cfg.mission === "mission6"
+          ? MISSION6_BOARD_BOUNDS
+          : cfg.mission === "mission5"
+            ? MISSION5_BOARD_BOUNDS
+            : cfg.mission === "mission4"
+              ? MISSION4_BOARD_BOUNDS
+              : cfg.mission === "mission3"
+                ? MISSION3_BOARD_BOUNDS
+                : cfg.mission === "mission2"
+                  ? MISSION2_BOARD_BOUNDS
+                  : STANDARD_BOARD_BOUNDS;
     const rows = getMissionRowSpecs(cfg.mission);
     const houses = buildPragueHouses(rows, cfg.night, cfg.seed, bounds);
 
@@ -279,6 +295,23 @@ test("Mission 3 surrounding houses stay completely clear of the Čertovka canal 
       overlapsCanal,
       false,
       `Mission 3 house [${minX.toFixed(1)}, ${maxX.toFixed(1)}] must not overlap Čertovka [-12.8, -9.6]`,
+    );
+  }
+});
+
+test("Mission 4 Old Town houses stay completely clear of the Vltava weir millrace", () => {
+  const rows = getMissionRowSpecs("mission4");
+  const houses = buildPragueHouses(rows, false, 1208, MISSION4_BOARD_BOUNDS);
+  for (const hs of houses) {
+    const halfX = Math.abs(hs.normal[0]) > 0.5 ? hs.d * 0.5 : hs.w * 0.5;
+    const minX = hs.x - halfX;
+    const maxX = hs.x + halfX;
+    // Vltava channel occupies x ∈ [-57.0, -3.2]
+    const overlapsRiver = maxX > -56.5 && minX < -3.2;
+    assert.equal(
+      overlapsRiver,
+      false,
+      `Mission 4 house x=[${minX.toFixed(1)}, ${maxX.toFixed(1)}] must stay out of Vltava [-57, -3.2]`,
     );
   }
 });

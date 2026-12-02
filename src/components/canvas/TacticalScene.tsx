@@ -34,6 +34,7 @@ import {
   MAX_TORCH_SLOTS,
   MISSION1_MOON_POSITION,
   MISSION2_SUN_POSITION,
+  MISSION4_SUN_POSITION,
   selectSteadySlots,
   type PracticalSample,
 } from "./diegeticLights";
@@ -42,7 +43,11 @@ import { InstancedBattlefield } from "./InstancedBattlefield";
 import { RainParticles } from "./RainParticles";
 import { TacticalCamera } from "./TacticalCamera";
 import { UnitActor } from "./UnitActor";
-import { continuousGridToWorld, gridToWorld } from "./worldCoords";
+import {
+  continuousGridToWorld,
+  gridToWorld,
+  setWorldScenario,
+} from "./worldCoords";
 
 const GrandPrioryPalaceDressing = lazy(() =>
   import("./GrandPrioryPalaceDressing").then((m) => ({ default: m.GrandPrioryPalaceDressing })),
@@ -52,6 +57,22 @@ const BridgeTowerDressing = lazy(() =>
 );
 const PowderYardDressing = lazy(() =>
   import("./PowderYardDressing").then((m) => ({ default: m.PowderYardDressing })),
+);
+const OldTownMillDressing = lazy(() =>
+  import("./OldTownMillDressing").then((m) => ({ default: m.OldTownMillDressing })),
+);
+const KlementinumDressing = lazy(() =>
+  import("./KlementinumDressing").then((m) => ({ default: m.KlementinumDressing })),
+);
+const HorseGateBreachDressing = lazy(() =>
+  import("./HorseGateBreachDressing").then((m) => ({
+    default: m.HorseGateBreachDressing,
+  })),
+);
+const KlementinumLibraryDressing = lazy(() =>
+  import("./KlementinumLibraryDressing").then((m) => ({
+    default: m.KlementinumLibraryDressing,
+  })),
 );
 
 function detectSoftwareRenderer(gl: THREE.WebGLRenderer): boolean {
@@ -76,6 +97,21 @@ function detectSoftwareRenderer(gl: THREE.WebGLRenderer): boolean {
  */
 function SoftwareGlTicker() {
   const invalidate = useThree((s) => s.invalidate);
+  const animTimerRef = useRef<number | null>(null);
+
+  useFrame(() => {
+    const cur = useGameStore.getState();
+    const stillAnimating =
+      cur.activeMovement !== null ||
+      cur.activeProjectile !== null ||
+      cur.isBusy;
+    if (stillAnimating && animTimerRef.current === null) {
+      animTimerRef.current = window.setTimeout(() => {
+        animTimerRef.current = null;
+        invalidate();
+      }, 120);
+    }
+  });
 
   useEffect(() => {
     invalidate();
@@ -88,7 +124,7 @@ function SoftwareGlTicker() {
       followUp = window.setTimeout(() => {
         followUp = null;
         invalidate();
-      }, 90);
+      }, 110);
     };
     const unsub = useGameStore.subscribe(schedule);
     window.addEventListener("resize", schedule);
@@ -99,6 +135,10 @@ function SoftwareGlTicker() {
       window.clearTimeout(t1);
       window.clearTimeout(t2);
       if (followUp !== null) window.clearTimeout(followUp);
+      if (animTimerRef.current !== null) {
+        window.clearTimeout(animTimerRef.current);
+        animTimerRef.current = null;
+      }
       unsub();
       window.removeEventListener("resize", schedule);
       window.removeEventListener("pointerup", schedule);
@@ -325,7 +365,12 @@ function DiegeticLightingRig({
     }
   });
 
-  const isMorningBridge = scenario === "mission2";
+  const celestialPosition =
+    scenario === "mission4"
+      ? MISSION4_SUN_POSITION
+      : scenario === "mission2"
+        ? MISSION2_SUN_POSITION
+        : MISSION1_MOON_POSITION;
 
   return (
     <group>
@@ -342,10 +387,10 @@ function DiegeticLightingRig({
       {/*
         * 1. NEBESKÝ SVĚTELNÝ ZDROJ (Celestial Directional Light, ADR-0018):
         * Mission 1 & 3: chladný půlnoční měsíc [14, 28, 13].
-        * Mission 2: teplé ranní slunce vycházející na východě [22, 24, 8] nad Starým Městem.
+        * Mission 2 & 4: teplé ranní slunce vycházející na východě nad Starým Městem.
         */}
       <directionalLight
-        position={isMorningBridge ? [...MISSION2_SUN_POSITION] : [...MISSION1_MOON_POSITION]}
+        position={[...celestialPosition]}
         intensity={profile.keyIntensity}
         color={profile.keyColor}
         castShadow={!softwareGl}
@@ -499,6 +544,7 @@ export function TacticalScene({ paused = false }: { paused?: boolean }) {
   const units = useGameStore((s) => s.units);
   const weather = useGameStore((s) => s.weather);
   const scenario = useGameStore((s) => s.scenario);
+  setWorldScenario(scenario);
   const [softwareGl, setSoftwareGl] = useState(false);
 
   const lightingProfile = useMemo(
@@ -553,6 +599,10 @@ export function TacticalScene({ paused = false }: { paused?: boolean }) {
           {scenario === "mission1" && <GrandPrioryPalaceDressing />}
           {scenario === "mission2" && <BridgeTowerDressing />}
           {scenario === "mission3" && <PowderYardDressing />}
+          {scenario === "mission4" && <OldTownMillDressing />}
+          {scenario === "mission5" && <KlementinumDressing />}
+          {scenario === "mission6" && <HorseGateBreachDressing />}
+          {scenario === "mission7" && <KlementinumLibraryDressing />}
         </Suspense>
         <CombatLines3D />
 
